@@ -1,5 +1,9 @@
 # PR #49 reconciliation
 
+> **Historical record.** This describes the review of 2026-10-28, before PR #53
+> changed the generated API. The guides no longer use the v0.4.0 archive or its
+> hash. They use the new API and fetch the SDK from `main` until the next release.
+
 Reviewed 2026-10-28 against immutable revisions:
 
 - Main: `bd8e0a7611e30d4f6b5d9052fe7fe512c0442eda`.
@@ -26,16 +30,9 @@ Reviewed 2026-10-28 against immutable revisions:
 The published v0.4.0 archive itself still identifies its package as 0.3.5.
 Zig computed its content hash as
 `dagger_sdk-0.3.5-LXrZ7GawGACw8A-ST4QbS4wFrBflzYwGM22R1ZcMSKVQ`.
-That hash is retained verbatim in pinned examples. No release tag or existing
+The examples pinned that hash at the time. No release tag or existing
 release artifact was changed. Release automation's broader version-update
 configuration remains follow-up work; this change repairs current alignment.
-
-## Update after PR #53
-
-PR #53 changed the generated API on main: optional arguments moved into one
-options struct. The examples above were written for v0.4.0, so they now use the
-new API and fetch the SDK from `main` instead of the v0.4.0 archive. Package
-versions stay at v0.4.0 until the next release.
 
 ## Review comments
 
@@ -47,7 +44,7 @@ All four original inline threads were inspected:
 - “Two commands”: that old README section was not carried forward; current main's
   command sections remain accurate.
 - Video package version: `0.1.0` is correctly indented and explicitly independent
-  of the SDK release. The dependency URL and actual computed hash identify v0.4.0.
+  of the SDK release. At the time, the dependency URL and computed hash identified v0.4.0.
 
 The suppressed `**.md` path-filter comment is not treated as proof that GitHub
 missed nested files. The glob is normalized for clarity, while the demonstrable
