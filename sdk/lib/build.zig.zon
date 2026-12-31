@@ -1,7 +1,7 @@
 .{
     .fingerprint = 0x21a2709aecd97a2d,
     .name = .dagger_sdk,
-    .version = "0.4.0", // x-release-please-version
+    .version = "0.5.0", // x-release-please-version
     // Must match the repo-root build.zig.zon baseline.
     .minimum_zig_version = "0.16.0",
 
