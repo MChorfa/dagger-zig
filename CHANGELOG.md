@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/MChorfa/dagger-zig/compare/v0.4.0...v0.5.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sdk:** optional arguments are now fields of one options struct, objects are passed directly instead of by ID, and sync() returns the object. See docs/migration.md.
+
+### Features
+
+* **sdk:** generate gen.zig with the documented Zig generator ([#53](https://github.com/MChorfa/dagger-zig/issues/53)) ([8a751c3](https://github.com/MChorfa/dagger-zig/commit/8a751c3862d7c6d80c3165356b9cc7bfb605d780))
+
+
+### Bug Fixes
+
+* **docs:** reconcile release guidance and CI with current SDK ([#49](https://github.com/MChorfa/dagger-zig/issues/49)) ([e966c05](https://github.com/MChorfa/dagger-zig/commit/e966c051a1cd89a8d2a289359b9e92f6cb9aec54))
+* **sdk:** update Go dependencies with known vulnerabilities ([#56](https://github.com/MChorfa/dagger-zig/issues/56)) ([78a148e](https://github.com/MChorfa/dagger-zig/commit/78a148ebcbb64f8dded0ea92d3d6d5e5617459db))
+
 ## [0.4.0](https://github.com/MChorfa/dagger-zig/compare/v0.3.5...v0.4.0) (2026-10-16)
 
 
