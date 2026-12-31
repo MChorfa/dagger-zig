@@ -27,7 +27,15 @@ The SDK operates in two distinct modes:
 1. Client mode: a standalone Zig binary that connects to the local Dagger engine session to orchestrate pipelines.
 2. Module mode: an exported Dagger module that runs inside an engine container, exposing functions to the Dagger CLI and Daggerverse.
 
-To add the SDK to an existing Zig project, edit `build.zig.zon`:
+This guide follows `main`. The generated API changed after v0.4.0, so the examples do not compile with that release; see [Upgrading from dagger-zig 0.4](migration.md#upgrading-from-dagger-zig-04).
+
+To add the SDK to an existing Zig project, let Zig record the dependency in `build.zig.zon`:
+
+```bash
+zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
+```
+
+The result looks like this:
 
 ```zig
 .{
@@ -36,8 +44,9 @@ To add the SDK to an existing Zig project, edit `build.zig.zon`:
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .dagger_sdk = .{
-            .url = "https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.3.5.tar.gz",
-            .hash = "dagger_sdk-0.3.5-A7nZl...YOUR_HASH_HERE",
+            // Written by: zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
+            .url = "git+https://github.com/MChorfa/dagger-zig#<commit>",
+            .hash = "<hash>",
         },
     },
     .paths = .{
@@ -327,7 +336,7 @@ A module directory must contain a `dagger.json` configuration file:
 {
   "name": "builder",
   "engineVersion": "v0.21.7",
-  "sdk": "github.com/MChorfa/dagger-zig/sdk@v0.3.5",
+  "sdk": "github.com/MChorfa/dagger-zig/sdk@main",
   "source": "."
 }
 ```
@@ -602,8 +611,6 @@ pub const EbpfArtifactModule = struct {
         tag: []const u8,
     ) !dagger.File {
         _ = self;
-        const dag = ctx.dag();
-
         // 1. Build environment with clang, llvm, libbpf, and openssl
         var builder = try ctx.container();
         builder = try builder.from("ubuntu:24.04", .{});
@@ -751,8 +758,9 @@ Add `dagger_sdk` to `build.zig.zon`:
     .version = "0.1.0",
     .dependencies = .{
         .dagger_sdk = .{
-            .url = "https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.3.5.tar.gz",
-            .hash = "...",
+            // Written by: zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
+            .url = "git+https://github.com/MChorfa/dagger-zig#<commit>",
+            .hash = "<hash>",
         },
     },
     .paths = .{ "build.zig", "build.zig.zon", "src" },

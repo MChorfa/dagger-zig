@@ -31,18 +31,20 @@ export const FirstPipeline: React.FC = () => {
         height={1080}
         defaultProps={{
           title: "1. Project Setup",
-          code: `// build.zig.zon
+          code: `// build.zig.zon excerpt; retain zig init fingerprint and paths.
+// Run zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
 .{
     .name = .my_pipeline,
-            .version = "0.3.2",
+    .version = "0.1.0", // Your package version, not the SDK version.
     .dependencies = .{
         .dagger_sdk = .{
-            .url = "git+https://github.com/MChorfa/dagger-zig#v0.3.2",
+            .url = "git+https://github.com/MChorfa/dagger-zig#<commit>",
+            .hash = "<hash>",
         },
     },
 }`,
-          highlightLines: [6, 7, 8, 9],
-          voiceover: "First, add dagger-zig as a dependency in your build.zig.zon file.",
+          highlightLines: [8, 9, 10],
+          voiceover: "Initialize your project with zig init. Use zig fetch to record the dependency and its hash. Your package version is independent of the SDK version. See Getting Started for the build.zig wiring.",
         }}
       />
 
@@ -59,28 +61,24 @@ export const FirstPipeline: React.FC = () => {
           code: `const std = @import("std");
 const dagger = @import("dagger_sdk");
 
-pub fn main() !void {
-    // Initialize allocator and I/O
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
-    
-    var io_impl: std.Io.Threaded = .init(gpa.allocator());
-    defer io_impl.deinit();
+pub fn main(init: std.process.Init) !void {
+    const gpa = init.gpa;
+    const io = init.io;
 
     // Connect to Dagger
-    var client = try dagger.connect(gpa.allocator(), io_impl.io(), .{});
+    var client = try dagger.connect(gpa, io, .{});
     defer client.close();
 
     // Build a container
-    const output = try client.dag()
-        .container(.{})
-        .from("alpine:latest")
-        .withExec(&.{"echo", "Hello from Zig!"}, .{})
-        .stdout();
+    const ctr = try client.dag().container(.{});
+    const alpine = try ctr.from("alpine:latest", .{});
+    const exec = try alpine.withExec(&.{ "echo", "Hello from Zig!" }, .{});
+    const output = try exec.stdout();
+    defer gpa.free(output);
 
     std.debug.print("{s}\\n", .{output});
 }`,
-          highlightLines: [12, 13, 14, 15, 16, 17],
+          highlightLines: [9, 13, 14, 15, 16, 17],
           voiceover: "The key steps: connect to Dagger, build a container from an image, run a command, and get the output.",
         }}
       />
