@@ -92,6 +92,10 @@ test "directory operations" {
     defer std.testing.allocator.free(contents);
 
     try std.testing.expectEqualStrings("Hello, World!", contents);
+    // Int and Boolean leaves arrive as JSON numbers and booleans, not strings.
+    try std.testing.expectEqual(@as(i64, "Hello, World!".len), try file.size());
+    try std.testing.expect(try dir.exists("hello.txt", null, null));
+    try std.testing.expect(!try dir.exists("missing.txt", null, null));
 }
 
 test "cache volume persistence" {

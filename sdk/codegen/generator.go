@@ -307,6 +307,7 @@ func (g *zigGenerator) generate() string {
 	b.WriteString("const std = @import(\"std\");\n")
 	b.WriteString("const qb = @import(\"querybuilder.zig\");\n")
 	b.WriteString("const gql = @import(\"core/graphql_client.zig\");\n")
+	b.WriteString("const scalar_leaf = @import(\"core/scalar_leaf.zig\");\n")
 	b.WriteString("const errs = @import(\"errors.zig\");\n\n")
 
 	b.WriteString("const Selection = qb.Selection;\n")
@@ -806,15 +807,37 @@ func (g *zigGenerator) writeExecuteHelpers(b *strings.Builder) {
 
 `)
 
+	// executeScalarLeaf
+	b.WriteString(`fn executeScalarLeaf(
+    comptime T: type,
+    comptime decode: fn (std.json.Value) scalar_leaf.DecodeError!T,
+    allocator: std.mem.Allocator,
+    sel: *const Selection,
+    client: *GraphQLClient,
+) !T {
+    const query_str = try sel.build(allocator);
+    defer allocator.free(query_str);
+
+    const body = try client.query(query_str);
+    defer allocator.free(body);
+
+    const parsed = std.json.parseFromSlice(std.json.Value, allocator, body, .{}) catch
+        return error.MalformedResponse;
+    defer parsed.deinit();
+
+    const root = parsed.value.object.get("data") orelse return error.InvalidEnvelope;
+    return decode(root);
+}
+
+`)
+
 	// executeScalarInt
 	b.WriteString(`fn executeScalarInt(
     allocator: std.mem.Allocator,
     sel: *const Selection,
     client: *GraphQLClient,
 ) !i64 {
-    const s = try executeScalarString(allocator, sel, client);
-    defer allocator.free(s);
-    return std.fmt.parseInt(i64, s, 10) catch return error.MalformedResponse;
+    return executeScalarLeaf(i64, scalar_leaf.decodeInt, allocator, sel, client);
 }
 
 `)
@@ -825,11 +848,7 @@ func (g *zigGenerator) writeExecuteHelpers(b *strings.Builder) {
     sel: *const Selection,
     client: *GraphQLClient,
 ) !bool {
-    const s = try executeScalarString(allocator, sel, client);
-    defer allocator.free(s);
-    if (std.mem.eql(u8, s, "true")) return true;
-    if (std.mem.eql(u8, s, "false")) return false;
-    return error.MalformedResponse;
+    return executeScalarLeaf(bool, scalar_leaf.decodeBool, allocator, sel, client);
 }
 
 `)
@@ -840,9 +859,7 @@ func (g *zigGenerator) writeExecuteHelpers(b *strings.Builder) {
     sel: *const Selection,
     client: *GraphQLClient,
 ) !f64 {
-    const s = try executeScalarString(allocator, sel, client);
-    defer allocator.free(s);
-    return std.fmt.parseFloat(f64, s) catch return error.MalformedResponse;
+    return executeScalarLeaf(f64, scalar_leaf.decodeFloat, allocator, sel, client);
 }
 
 `)

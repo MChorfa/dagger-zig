@@ -244,6 +244,7 @@ pub fn connect(
 test {
     // Always test core SDK
     std.testing.refAllDecls(@This());
+    _ = @import("gen_scalar_test.zig");
 
     // Only test SPIFFE when experimental flag is enabled
     if (spiffe_options.spiffe_enabled) {

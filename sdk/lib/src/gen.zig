@@ -9,6 +9,7 @@
 const std = @import("std");
 const qb = @import("querybuilder.zig");
 const gql = @import("core/graphql_client.zig");
+const scalar_leaf = @import("core/scalar_leaf.zig");
 const errs = @import("errors.zig");
 
 const Selection = qb.Selection;
@@ -9105,14 +9106,33 @@ fn executeScalarString(
     return allocator.dupe(u8, leaf);
 }
 
+fn executeScalarLeaf(
+    comptime T: type,
+    comptime decode: fn (std.json.Value) scalar_leaf.DecodeError!T,
+    allocator: std.mem.Allocator,
+    sel: *const Selection,
+    client: *GraphQLClient,
+) !T {
+    const query_str = try sel.build(allocator);
+    defer allocator.free(query_str);
+
+    const body = try client.query(query_str);
+    defer allocator.free(body);
+
+    const parsed = std.json.parseFromSlice(std.json.Value, allocator, body, .{}) catch
+        return error.MalformedResponse;
+    defer parsed.deinit();
+
+    const root = parsed.value.object.get("data") orelse return error.InvalidEnvelope;
+    return decode(root);
+}
+
 fn executeScalarInt(
     allocator: std.mem.Allocator,
     sel: *const Selection,
     client: *GraphQLClient,
 ) !i64 {
-    const s = try executeScalarString(allocator, sel, client);
-    defer allocator.free(s);
-    return std.fmt.parseInt(i64, s, 10) catch return error.MalformedResponse;
+    return executeScalarLeaf(i64, scalar_leaf.decodeInt, allocator, sel, client);
 }
 
 fn executeScalarBool(
@@ -9120,11 +9140,7 @@ fn executeScalarBool(
     sel: *const Selection,
     client: *GraphQLClient,
 ) !bool {
-    const s = try executeScalarString(allocator, sel, client);
-    defer allocator.free(s);
-    if (std.mem.eql(u8, s, "true")) return true;
-    if (std.mem.eql(u8, s, "false")) return false;
-    return error.MalformedResponse;
+    return executeScalarLeaf(bool, scalar_leaf.decodeBool, allocator, sel, client);
 }
 
 fn executeScalarFloat(
@@ -9132,9 +9148,7 @@ fn executeScalarFloat(
     sel: *const Selection,
     client: *GraphQLClient,
 ) !f64 {
-    const s = try executeScalarString(allocator, sel, client);
-    defer allocator.free(s);
-    return std.fmt.parseFloat(f64, s) catch return error.MalformedResponse;
+    return executeScalarLeaf(f64, scalar_leaf.decodeFloat, allocator, sel, client);
 }
 
 fn executeScalarStringList(
