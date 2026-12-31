@@ -27,7 +27,7 @@
 
 A native Zig SDK for the [Dagger](https://dagger.io) engine. The code depends only on the Zig standard library and targets Zig 0.16 and 0.17.
 
-The current release is v0.4.0. It provides a synchronous client for Linux and macOS, concurrent pipelines using `std.Io.Group` and `Client.branch`, module authoring, and tracing. Windows support is planned.
+The current release is v0.5.0. It provides a synchronous client for Linux and macOS, concurrent pipelines using `std.Io.Group` and `Client.branch`, module authoring, and tracing. Windows support is planned.
 
 The project is self-hosting. The CI pipeline in [`ci/`](ci/) is a Dagger module written in Zig with this SDK.
 
@@ -49,7 +49,7 @@ Windows support, the C ABI via `zig build c-lib`, the native SPIFFE Workload API
 
 ## Quick start
 
-The examples follow `main`, whose generated API changed after v0.4.0. See [the upgrade note](docs/migration.md#upgrading-from-dagger-zig-04).
+The generated API changed in v0.5.0. If you use v0.4.0, see [the upgrade note](docs/migration.md#upgrading-from-dagger-zig-04).
 
 ```zig
 const std = @import("std");
@@ -105,7 +105,7 @@ pub fn main(init: std.process.Init) !void {
 ```json
 {
   "name": "my-pipeline",
-  "sdk": "github.com/MChorfa/dagger-zig/sdk@main",
+  "sdk": "github.com/MChorfa/dagger-zig/sdk@v0.5.0",
   "source": "."
 }
 ```
@@ -122,7 +122,7 @@ Additional examples include [parallel pipelines](examples/parallel/main.zig) usi
 Tagged releases include cryptographic signatures and SLSA Build Level 3 provenance:
 
 ```bash
-scripts/release-verify.sh v0.4.0
+scripts/release-verify.sh v0.5.0
 ```
 
 Detailed verification steps using `slsa-verifier`, `gh attestation verify`, and `cosign verify-blob` are documented in [docs/compliance.md](docs/compliance.md).

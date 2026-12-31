@@ -32,14 +32,14 @@ export const FirstPipeline: React.FC = () => {
         defaultProps={{
           title: "1. Project Setup",
           code: `// build.zig.zon excerpt; retain zig init fingerprint and paths.
-// Run zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
+// Run zig fetch --save=dagger_sdk https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.5.0.tar.gz
 .{
     .name = .my_pipeline,
     .version = "0.1.0", // Your package version, not the SDK version.
     .dependencies = .{
         .dagger_sdk = .{
-            .url = "git+https://github.com/MChorfa/dagger-zig#<commit>",
-            .hash = "<hash>",
+            .url = "https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.5.0.tar.gz",
+            .hash = "dagger_sdk-0.5.0-LXrZ7IOvJAAcUbGF1527UJ07LQUns9vZnk2hlekqIYQd",
         },
     },
 }`,

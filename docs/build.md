@@ -50,7 +50,7 @@ zig build c_smoke
 ```shell
 zig build sbom
 zig build slsa
-scripts/release-verify.sh v0.4.0
+scripts/release-verify.sh v0.5.0
 ```
 
 The release flow produces SBOMs, GitHub attestations, SLSA provenance, and
