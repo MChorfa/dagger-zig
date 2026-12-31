@@ -32,19 +32,19 @@ export const FirstPipeline: React.FC = () => {
         defaultProps={{
           title: "1. Project Setup",
           code: `// build.zig.zon excerpt; retain zig init fingerprint and paths.
-// Run zig fetch --save=dagger_sdk with this URL to record its hash.
+// Run zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
 .{
     .name = .my_pipeline,
     .version = "0.1.0", // Your package version, not the SDK version.
     .dependencies = .{
         .dagger_sdk = .{
-            .url = "https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.4.0.tar.gz",
-            .hash = "dagger_sdk-0.3.5-LXrZ7GawGACw8A-ST4QbS4wFrBflzYwGM22R1ZcMSKVQ",
+            .url = "git+https://github.com/MChorfa/dagger-zig#<commit>",
+            .hash = "<hash>",
         },
     },
 }`,
           highlightLines: [8, 9, 10],
-          voiceover: "Initialize your project with zig init. Use zig fetch with the release URL to record the dependency hash. Your package version is independent of the SDK version. See Getting Started for the build.zig wiring.",
+          voiceover: "Initialize your project with zig init. Use zig fetch to record the dependency and its hash. Your package version is independent of the SDK version. See Getting Started for the build.zig wiring.",
         }}
       />
 
@@ -70,9 +70,9 @@ pub fn main(init: std.process.Init) !void {
     defer client.close();
 
     // Build a container
-    const ctr = try client.dag().container(null);
-    const alpine = try ctr.from("alpine:latest", null);
-    const exec = try alpine.withExec(&.{ "echo", "Hello from Zig!" }, null, null, null, null, null, null, null, null, null, null);
+    const ctr = try client.dag().container(.{});
+    const alpine = try ctr.from("alpine:latest", .{});
+    const exec = try alpine.withExec(&.{ "echo", "Hello from Zig!" }, .{});
     const output = try exec.stdout();
     defer gpa.free(output);
 

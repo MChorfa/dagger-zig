@@ -1,8 +1,11 @@
 # Getting Started
 
-This guide uses the published v0.4.0 SDK with Zig 0.16 or 0.17 and Dagger
-v0.21.9. A live Dagger engine is required to run the pipeline, but compilation
-can run offline once dependencies are cached.
+This guide uses the SDK from `main` with Zig 0.16 or 0.17 and Dagger v0.21.9.
+The generated API changed after v0.4.0, so these examples do not compile with
+that release. See [Upgrading from dagger-zig 0.4](migration.md#upgrading-from-dagger-zig-04).
+
+A live Dagger engine is required to run the pipeline, but compilation can run
+offline once dependencies are cached.
 
 ## 1. Add the SDK
 
@@ -12,7 +15,7 @@ Create a project and let Zig calculate and record the dependency hash:
 mkdir my-pipeline
 cd my-pipeline
 zig init
-zig fetch --save=dagger_sdk https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.4.0.tar.gz
+zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
 ```
 
 Keep the generated fingerprint and paths in `build.zig.zon`. The top-level
@@ -20,10 +23,8 @@ Keep the generated fingerprint and paths in `build.zig.zon`. The top-level
 the SDK release. Commit the URL and hash emitted by `zig fetch`; do not copy a
 placeholder hash. `build.zig.zon` uses Zig Object Notation, not JSON.
 
-The published v0.4.0 archive still declares internal package version `0.3.5`,
-so its computed hash begins with `dagger_sdk-0.3.5-`. Keep that hash unchanged;
-it identifies the archive contents, not the release tag. Metadata corrections
-in newer commits do not rewrite the published archive.
+`zig fetch` pins the current commit of `main`, so later changes there do not
+affect your build until you fetch again.
 
 Replace `build.zig` with:
 
@@ -69,9 +70,9 @@ pub fn main(init: std.process.Init) !void {
     defer client.close();
 
     // Unwrap each fallible builder call before selecting the next method.
-    const ctr = try client.dag().container(null);
-    const alpine = try ctr.from("alpine:latest", null);
-    const exec = try alpine.withExec(&.{ "echo", "hello from zig" }, null, null, null, null, null, null, null, null, null, null);
+    const ctr = try client.dag().container(.{});
+    const alpine = try ctr.from("alpine:latest", .{});
+    const exec = try alpine.withExec(&.{ "echo", "hello from zig" }, .{});
     const out = try exec.stdout();
     defer gpa.free(out);
 

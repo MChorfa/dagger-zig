@@ -30,6 +30,13 @@ That hash is retained verbatim in pinned examples. No release tag or existing
 release artifact was changed. Release automation's broader version-update
 configuration remains follow-up work; this change repairs current alignment.
 
+## Update after PR #53
+
+PR #53 changed the generated API on main: optional arguments moved into one
+options struct. The examples above were written for v0.4.0, so they now use the
+new API and fetch the SDK from `main` instead of the v0.4.0 archive. Package
+versions stay at v0.4.0 until the next release.
+
 ## Review comments
 
 All four original inline threads were inspected:

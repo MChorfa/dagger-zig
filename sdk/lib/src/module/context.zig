@@ -55,7 +55,7 @@ pub const Context = struct {
 
     /// Convenience helper mirroring the documented module authoring API.
     pub fn container(self: *Context) !dagger.Container {
-        return self.dag().container(null);
+        return self.dag().container(.{});
     }
 
     /// Convenience helper mirroring the documented module authoring API.

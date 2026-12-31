@@ -211,6 +211,9 @@ func (m *DaggerZigSdk) InitClient(
 //   - internal/dagger/dagger.gen.zig — re-export shim so users can also
 //     `@import("dagger").Container` etc.
 //
+// The engine passes introspectionJson to every SDK. We do not need it: the API
+// ships with the SDK library, in sdk/lib/src/gen.zig.
+//
 // If the user already has a build.zig or build.zig.zon, Codegen still
 // overwrites them — the SDK owns the build graph. Users customise their
 // module by editing main.zig, not the build files. (A future version can
@@ -236,26 +239,10 @@ func (m *DaggerZigSdk) Codegen(
 	buildZigZonPath := filepath.Join(subpath, "build.zig.zon")
 	genZigPath := filepath.Join(subpath, "internal/dagger/dagger.gen.zig")
 
-	// Generate the dagger.gen.zig bindings from the introspection JSON.
-	// If introspection is unavailable (e.g. offline), fall back to the
-	// static stub so codegen still produces a valid changeset.
-	genZig := zigcodegen.GeneratedModuleBindings()
-	if introspectionJson != nil {
-		content, err := introspectionJson.Contents(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("read introspection: %w", err)
-		}
-		generated, err := zigcodegen.GenerateZigTypes([]byte(content))
-		if err != nil {
-			return nil, fmt.Errorf("generate zig types: %w", err)
-		}
-		genZig = generated
-	}
-
 	withGen := userDir.
 		WithNewFile(buildZigPath, zigcodegen.UserModuleBuildZig()).
 		WithNewFile(buildZigZonPath, zigcodegen.UserModuleBuildZigZon()).
-		WithNewFile(genZigPath, genZig)
+		WithNewFile(genZigPath, zigcodegen.GeneratedModuleBindings())
 
 	return dag.GeneratedCode(withGen).
 		WithVCSGeneratedPaths([]string{

@@ -44,7 +44,7 @@ Use `try` to propagate failures:
 
 ```zig
 const ctr = try client.dag().container(.{});
-const run = try ctr.from("alpine:latest");
+const run = try ctr.from("alpine:latest", .{});
 ```
 
 Use `catch` when you want a fallback:

@@ -49,6 +49,8 @@ Windows support, the C ABI via `zig build c-lib`, the native SPIFFE Workload API
 
 ## Quick start
 
+The examples follow `main`, whose generated API changed after v0.4.0. See [the upgrade note](docs/migration.md#upgrading-from-dagger-zig-04).
+
 ```zig
 const std = @import("std");
 const dagger = @import("dagger_sdk");
@@ -61,9 +63,9 @@ pub fn main(init: std.process.Init) !void {
     defer client.close();
 
     // Builder calls return !T. Handles evaluate lazily when reading terminal output.
-    const ctr = try client.dag().container(null);
-    const alpine = try ctr.from("alpine:latest", null);
-    const exec = try alpine.withExec(&.{ "echo", "hello from zig" }, null, null, null, null, null, null, null, null, null, null);
+    const ctr = try client.dag().container(.{});
+    const alpine = try ctr.from("alpine:latest", .{});
+    const exec = try alpine.withExec(&.{ "echo", "hello from zig" }, .{});
     const out = try exec.stdout();
     defer gpa.free(out);
     std.debug.print("{s}", .{out});
@@ -88,10 +90,10 @@ const MyModule = struct {
     ) !dagger.Container {
         _ = self;
         const ctr = try ctx.container();
-        const based = try ctr.from("golang:1.23-alpine", null);
-        const sourced = try based.withDirectory("/src", (try source.id()).value, null, null, null, null, null, null);
-        const workdir = try sourced.withWorkdir("/src", null);
-        return workdir.withExec(&.{ "go", "build", "./..." }, null, null, null, null, null, null, null, null, null, null);
+        const based = try ctr.from("golang:1.23-alpine", .{});
+        const sourced = try based.withDirectory("/src", source, .{});
+        const workdir = try sourced.withWorkdir("/src", .{});
+        return workdir.withExec(&.{ "go", "build", "./..." }, .{});
     }
 };
 
@@ -103,7 +105,7 @@ pub fn main(init: std.process.Init) !void {
 ```json
 {
   "name": "my-pipeline",
-  "sdk": "github.com/MChorfa/dagger-zig/sdk@v0.4.0",
+  "sdk": "github.com/MChorfa/dagger-zig/sdk@main",
   "source": "."
 }
 ```
@@ -136,7 +138,8 @@ zig build test-suite               Run complete test suite across platforms
 zig build test-integration         Run integration tests against live engine
 zig build bench                    Run offline query and serialization benchmarks
 zig build flamegraph               Generate CPU flamegraph SVG
-zig build codegen                  Regenerate bindings from engine schema
+zig build codegen                  Regenerate bindings from the committed engine schema
+zig build codegen-check            Fail if the bindings are out of date (also part of `zig build test`)
 zig build run-first-pipeline       Run first container pipeline example
 zig build run-parallel             Run concurrent pipeline example
 ```

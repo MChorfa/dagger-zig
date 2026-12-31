@@ -2,8 +2,8 @@
 //!
 //! When bumping:
 //!   1. Update `engine_version` here.
-//!   2. Re-run `zig build codegen` against the new engine.
-//!   3. Commit the regenerated `src/gen.zig`.
+//!   2. Capture the new engine's schema and regenerate (docs/build.md).
+//!   3. Commit the schema and the regenerated `sdk/lib/src/gen.zig`.
 //!   4. Bump the SDK minor version.
 
 pub const engine_version: [:0]const u8 = "v0.21.9";

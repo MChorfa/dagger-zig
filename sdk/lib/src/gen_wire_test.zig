@@ -2,7 +2,7 @@
 //!
 //! These tests build Selection chains through generated methods and assert
 //! on the emitted GraphQL text — no engine required. They pin the contract
-//! the generator must uphold against the real v0.21.9 schema:
+//! the generator must uphold against the engine schema:
 //!
 //!   - IDs are plain GraphQL `ID` scalars (no `XxxID` scalars upstream)
 //!   - object reconstruction is `node(id:)` + `... on T` inline fragments

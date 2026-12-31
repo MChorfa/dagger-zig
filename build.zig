@@ -9,7 +9,8 @@
 //!   zig build                      — build the library module
 //!   zig build test                 — run offline unit tests
 //!   zig build test-integration     — run against a live engine
-//!   zig build codegen              — regenerate src/gen.zig; pass `-- --out PATH`
+//!   zig build codegen              — regenerate sdk/lib/src/gen.zig from the committed schema
+//!   zig build codegen-check        — fail if gen.zig differs from the generator's output
 //!   zig build c-lib                — build libdagger.{a,so,dylib} + install headers
 //!   zig build run-first-pipeline   — example: alpine echo hello
 //!   zig build run-build-app        — example: chained container ops
@@ -154,19 +155,36 @@ pub fn build(b: *std.Build) void {
         .name = "dagger-codegen",
         .root_module = codegen_mod,
     });
+    // Captured from a live engine; see docs/build.md for how to refresh it.
+    const default_schema = "codegen/testdata/schema.v0.21.12.json";
+    const default_out = "sdk/lib/src/gen.zig";
+    const schema_opt = b.option([]const u8, "schema", "Path to introspection schema JSON file (default: " ++ default_schema ++ ")");
+    const out_opt = b.option([]const u8, "out", "Path to output gen.zig (default: " ++ default_out ++ ")");
+
     const run_codegen = b.addRunArtifact(codegen_exe);
-    const schema_opt = b.option([]const u8, "schema", "Path to introspection schema JSON file");
-    const out_opt = b.option([]const u8, "out", "Path to output gen.zig (default: sdk/lib/src/gen.zig)");
-    if (schema_opt) |s| run_codegen.addArgs(&.{ "--schema", s });
-    if (out_opt) |o| run_codegen.addArgs(&.{ "--out", o });
+    run_codegen.setCwd(b.path("."));
+    run_codegen.addArgs(&.{ "--schema", schema_opt orelse default_schema });
+    run_codegen.addArgs(&.{ "--out", out_opt orelse default_out });
     addPassthru(b, run_codegen);
-    const codegen_step = b.step("codegen", "Regenerate src/gen.zig from the live engine schema");
+    const codegen_step = b.step("codegen", "Regenerate sdk/lib/src/gen.zig from the committed engine schema");
     codegen_step.dependOn(&run_codegen.step);
+
+    // Zig skips unreferenced code, so a gen.zig from another generator can still
+    // pass the unit tests. Compare the bytes, and do it as part of `test`.
+    const check_codegen = b.addRunArtifact(codegen_exe);
+    check_codegen.addArg("--schema");
+    check_codegen.addFileArg(b.path(default_schema));
+    check_codegen.addArg("--check");
+    check_codegen.addFileArg(b.path(default_out));
+    const codegen_check_step = b.step("codegen-check", "Fail if sdk/lib/src/gen.zig differs from the generator's output");
+    codegen_check_step.dependOn(&check_codegen.step);
+    test_step.dependOn(&check_codegen.step);
 
     const codegen_tests = b.addTest(.{ .root_module = codegen_mod });
     const run_codegen_tests = b.addRunArtifact(codegen_tests);
     const codegen_test_step = b.step("test-codegen", "Run codegen unit tests (introspection, emit)");
     codegen_test_step.dependOn(&run_codegen_tests.step);
+    test_step.dependOn(&run_codegen_tests.step);
 
     // ── examples ────────────────────────────────────────────────────────
     addExample(b, dagger_mod, target, optimize, "first-pipeline", "examples/first-pipeline/main.zig");

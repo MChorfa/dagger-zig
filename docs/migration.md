@@ -2,6 +2,22 @@
 
 Guide for developers coming from Go or Python SDKs.
 
+## Upgrading from dagger-zig 0.4
+
+The generated API changed in three ways:
+
+| 0.4 | Now |
+| --- | --- |
+| Optional arguments are positional: `ctr.from("alpine", null)` | One options struct, always passed: `ctr.from("alpine", .{})` |
+| Objects are passed by ID: `ctr.withDirectory("/src", id.value, null, ...)` | Objects are passed directly: `ctr.withDirectory("/src", dir, .{})` |
+| `sync()` returns an ID to `deinit` | `sync()` returns the object |
+
+Set only the options you need, by name:
+
+```zig
+const built = try ctr.withExec(&.{ "zig", "build" }, .{ .useEntrypoint = true });
+```
+
 ## Quick Comparison
 
 | Feature | Go SDK | Python SDK | Zig SDK |
@@ -39,7 +55,7 @@ out = await (
 ```zig
 const out = try client.dag()
     .container(.{})
-    .from("alpine")
+    .from("alpine", .{})
     .withExec(&.{"echo", "hello"}, .{})
     .stdout();
 defer gpa.free(out);
@@ -79,7 +95,7 @@ const dir = try client.dag()
     .directory(".");
 const ctr = try client.dag()
     .container(.{})
-    .from("node")
+    .from("node", .{})
     .withDirectory("/src", dir, .{});
 ```
 
@@ -115,7 +131,7 @@ const secret = try client.dag()
     .setSecret("api-key", api_key);
 const ctr = try client.dag()
     .container(.{})
-    .from("alpine")
+    .from("alpine", .{})
     .withSecret("/run/secrets/api-key", secret);
 ```
 
@@ -221,7 +237,7 @@ const MyModule = struct {
         _ = self;
         return ctx.dag()
             .container(.{})
-            .from("golang")
+            .from("golang", .{})
             .withDirectory("/src", source, .{});
     }
 };
@@ -253,7 +269,7 @@ _, err := ctr.Publish(ctx, "myimage:latest")
 ```zig
 const ctr = try client.dag()
     .container(.{})
-    .from("golang")
+    .from("golang", .{})
     .withExec(&.{"go", "build"}, .{});
 const digest = try ctr.publish("myimage:latest", .{});
 defer gpa.free(digest);
@@ -273,7 +289,7 @@ out, _ := ctr.Stdout(ctx)
 ```zig
 const out = try client.dag()
     .container(.{})
-    .from("golang")
+    .from("golang", .{})
     .withExec(&.{"go", "test"}, .{})
     .stdout();
 defer gpa.free(out);
