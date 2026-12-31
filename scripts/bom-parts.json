@@ -111,13 +111,5 @@
   },
   "go_licenses": {
     "github.com/vektah/gqlparser/v2": "MIT"
-  },
-  "vendored": {
-    "changes": "Upstream v1.43.0 with other dependency versions in go.mod and go.sum. No Go file is changed.",
-    "folder": "sdk/otel-go",
-    "license": "Apache-2.0",
-    "name": "github.com/dagger/otel-go",
-    "sha384": "b9c103fe47d978a1c89296d5f887d0ca04b16ccdfe13b1e3af37d9e158f8c1160ae96e0c7182ca0716ec60d22221ad84",
-    "version": "v1.43.0"
   }
 }
