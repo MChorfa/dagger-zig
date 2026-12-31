@@ -75,12 +75,16 @@ fn executeIdList(
     if (leaf != .array) return error.InvalidEnvelope;
 
     var out: std.ArrayList([]const u8) = .empty;
-    errdefer out.deinit(allocator);
+    errdefer {
+        for (out.items) |s| allocator.free(s);
+        out.deinit(allocator);
+    }
     for (leaf.array.items) |item| {
         if (item != .object) return error.InvalidEnvelope;
         const idv = item.object.get("id") orelse return error.InvalidEnvelope;
         if (idv != .string) return error.InvalidEnvelope;
-        try out.append(allocator, try allocator.dupe(u8, idv.string));
+        try out.ensureUnusedCapacity(allocator, 1);
+        out.appendAssumeCapacity(try allocator.dupe(u8, idv.string));
     }
     return out.toOwnedSlice(allocator);
 }
@@ -1440,6 +1444,7 @@ pub const Query = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(TypeDef, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(TypeDef, self, "TypeDef", __id);
         return __out;
     }
@@ -2801,6 +2806,7 @@ pub const Changeset = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(DiffStat, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(DiffStat, self, "DiffStat", __id);
         return __out;
     }
@@ -3014,6 +3020,7 @@ pub const CheckGroup = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Check, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Check, self, "Check", __id);
         return __out;
     }
@@ -3225,6 +3232,7 @@ pub const Container = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(EnvVariable, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(EnvVariable, self, "EnvVariable", __id);
         return __out;
     }
@@ -3361,6 +3369,7 @@ pub const Container = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Port, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Port, self, "Port", __id);
         return __out;
     }
@@ -3450,6 +3459,7 @@ pub const Container = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Label, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Label, self, "Label", __id);
         return __out;
     }
@@ -4546,6 +4556,7 @@ pub const CurrentModule = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Module, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Module, self, "Module", __id);
         return __out;
     }
@@ -4986,6 +4997,7 @@ pub const Directory = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(SearchResult, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(SearchResult, self, "SearchResult", __id);
         return __out;
     }
@@ -5473,6 +5485,7 @@ pub const EngineCacheEntrySet = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(EngineCacheEntry, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(EngineCacheEntry, self, "EngineCacheEntry", __id);
         return __out;
     }
@@ -5519,6 +5532,7 @@ pub const EnumTypeDef = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(EnumValueTypeDef, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(EnumValueTypeDef, self, "EnumValueTypeDef", __id);
         return __out;
     }
@@ -5554,6 +5568,7 @@ pub const EnumTypeDef = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(EnumValueTypeDef, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(EnumValueTypeDef, self, "EnumValueTypeDef", __id);
         return __out;
     }
@@ -5673,6 +5688,7 @@ pub const Env = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Binding, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Binding, self, "Binding", __id);
         return __out;
     }
@@ -5696,6 +5712,7 @@ pub const Env = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Binding, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Binding, self, "Binding", __id);
         return __out;
     }
@@ -6790,6 +6807,7 @@ pub const EnvFile = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(EnvVariable, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(EnvVariable, self, "EnvVariable", __id);
         return __out;
     }
@@ -6875,6 +6893,7 @@ pub const Error = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(ErrorValue, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(ErrorValue, self, "ErrorValue", __id);
         return __out;
     }
@@ -7134,6 +7153,7 @@ pub const File = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(SearchResult, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(SearchResult, self, "SearchResult", __id);
         return __out;
     }
@@ -7233,6 +7253,7 @@ pub const Function = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(FunctionArg, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(FunctionArg, self, "FunctionArg", __id);
         return __out;
     }
@@ -7526,6 +7547,7 @@ pub const FunctionCall = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(FunctionCallArgValue, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(FunctionCallArgValue, self, "FunctionCallArgValue", __id);
         return __out;
     }
@@ -7782,6 +7804,7 @@ pub const GeneratorGroup = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Generator, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Generator, self, "Generator", __id);
         return __out;
     }
@@ -8212,6 +8235,7 @@ pub const InputTypeDef = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(FieldTypeDef, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(FieldTypeDef, self, "FieldTypeDef", __id);
         return __out;
     }
@@ -8251,6 +8275,7 @@ pub const InterfaceTypeDef = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Function, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Function, self, "Function", __id);
         return __out;
     }
@@ -8300,6 +8325,7 @@ pub const JSONValue = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(JSONValue, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(JSONValue, self, "JSONValue", __id);
         return __out;
     }
@@ -8832,6 +8858,7 @@ pub const Module = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Module, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Module, self, "Module", __id);
         return __out;
     }
@@ -8849,6 +8876,7 @@ pub const Module = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(TypeDef, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(TypeDef, self, "TypeDef", __id);
         return __out;
     }
@@ -8905,6 +8933,7 @@ pub const Module = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(TypeDef, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(TypeDef, self, "TypeDef", __id);
         return __out;
     }
@@ -8937,6 +8966,7 @@ pub const Module = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(TypeDef, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(TypeDef, self, "TypeDef", __id);
         return __out;
     }
@@ -9161,6 +9191,7 @@ pub const ModuleSource = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(ModuleConfigClient, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(ModuleConfigClient, self, "ModuleConfigClient", __id);
         return __out;
     }
@@ -9189,6 +9220,7 @@ pub const ModuleSource = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(ModuleSource, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(ModuleSource, self, "ModuleSource", __id);
         return __out;
     }
@@ -9355,6 +9387,7 @@ pub const ModuleSource = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(ModuleSource, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(ModuleSource, self, "ModuleSource", __id);
         return __out;
     }
@@ -9671,6 +9704,7 @@ pub const ObjectTypeDef = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(FieldTypeDef, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(FieldTypeDef, self, "FieldTypeDef", __id);
         return __out;
     }
@@ -9682,6 +9716,7 @@ pub const ObjectTypeDef = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Function, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Function, self, "Function", __id);
         return __out;
     }
@@ -9882,6 +9917,7 @@ pub const SearchResult = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(SearchSubmatch, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(SearchSubmatch, self, "SearchSubmatch", __id);
         return __out;
     }
@@ -9999,6 +10035,7 @@ pub const Service = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Port, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Port, self, "Port", __id);
         return __out;
     }
@@ -10644,6 +10681,7 @@ pub const UpGroup = struct {
         const __ids = try executeIdList(self.allocator, __sel, self.gql);
         defer freeStrings(self.allocator, __ids);
         const __out = try self.allocator.alloc(Up, __ids.len);
+        errdefer self.allocator.free(__out);
         for (__ids, 0..) |__id, __i| __out[__i] = try loadNode(Up, self, "Up", __id);
         return __out;
     }

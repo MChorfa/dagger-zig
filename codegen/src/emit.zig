@@ -273,12 +273,16 @@ pub const Emitter = struct {
             \\    if (leaf != .array) return error.InvalidEnvelope;
             \\
             \\    var out: std.ArrayList([]const u8) = .empty;
-            \\    errdefer out.deinit(allocator);
+            \\    errdefer {
+            \\        for (out.items) |s| allocator.free(s);
+            \\        out.deinit(allocator);
+            \\    }
             \\    for (leaf.array.items) |item| {
             \\        if (item != .object) return error.InvalidEnvelope;
             \\        const idv = item.object.get("id") orelse return error.InvalidEnvelope;
             \\        if (idv != .string) return error.InvalidEnvelope;
-            \\        try out.append(allocator, try allocator.dupe(u8, idv.string));
+            \\        try out.ensureUnusedCapacity(allocator, 1);
+            \\        out.appendAssumeCapacity(try allocator.dupe(u8, idv.string));
             \\    }
             \\    return out.toOwnedSlice(allocator);
             \\}
@@ -715,6 +719,7 @@ pub const Emitter = struct {
                     \\        const __ids = try executeLeaf([]const []const u8, self.allocator, {s}, self.gql);
                     \\        defer freeStrings(self.allocator, __ids);
                     \\        const __out = try self.allocator.alloc({s}, __ids.len);
+                    \\        errdefer self.allocator.free(__out);
                     \\        for (__ids, 0..) |__id, __i| __out[__i] = try loadNode({s}, self, "{s}", __id);
                     \\        return __out;
                     \\
@@ -747,6 +752,7 @@ pub const Emitter = struct {
                         \\        const __ids = try executeIdList(self.allocator, __sel, self.gql);
                         \\        defer freeStrings(self.allocator, __ids);
                         \\        const __out = try self.allocator.alloc({s}, __ids.len);
+                        \\        errdefer self.allocator.free(__out);
                         \\        for (__ids, 0..) |__id, __i| __out[__i] = try loadNode({s}, self, "{s}", __id);
                         \\        return __out;
                         \\
@@ -1243,6 +1249,28 @@ test "sync-style field emits node-load reconstruction" {
     try testing.expect(std.mem.indexOf(u8, src, "loadNode(Container") != null);
     // loadNode copies the ID, so the decoded string must be released.
     try testing.expect(std.mem.indexOf(u8, src, "defer self.allocator.free(__id);") != null);
+}
+
+test "object lists release the result when a later step fails" {
+    var e = Emitter.init(testing.allocator);
+    defer e.deinit();
+
+    const port = intro.TypeRef{ .kind = "OBJECT", .name = "Port" };
+    const port_nn = nonNull(&port);
+    const ports = list(&port_nn);
+    const schema: intro.Schema = .{ .types = &.{
+        .{ .kind = "OBJECT", .name = "Port" },
+        .{
+            .kind = "OBJECT",
+            .name = "Container",
+            .fields = &.{.{ .name = "exposedPorts", .type = nonNull(&ports) }},
+        },
+    } };
+
+    try e.emitAll(schema);
+    const src = e.source();
+    const alloc = "const __out = try self.allocator.alloc(Port, __ids.len);\n        errdefer self.allocator.free(__out);";
+    try testing.expect(std.mem.indexOf(u8, src, alloc) != null);
 }
 
 test "id field emits parent ID wrapper" {
