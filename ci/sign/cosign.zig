@@ -34,11 +34,10 @@ pub const CosignSigner = struct {
         image_ref: []const u8,
         private_key: dagger.Secret,
     ) ![]const u8 {
-        const signer = try ctx.dag()
-            .container()
-            .from("gcr.io/projectsigstore/cosign:v2.2.0", .{})
-            .withSecretVariable("COSIGN_PRIVATE_KEY", private_key)
-            .withExec(&.{
+        var signer = try ctx.container();
+        signer = try signer.from("gcr.io/projectsigstore/cosign:v2.2.0", .{});
+        signer = try signer.withSecretVariable("COSIGN_PRIVATE_KEY", private_key);
+        signer = try signer.withExec(&.{
             "cosign",  "sign",
             "--key",   "env://COSIGN_PRIVATE_KEY",
             image_ref,
