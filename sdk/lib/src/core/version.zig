@@ -13,7 +13,7 @@ const std = @import("std");
 pub const engine_version: [:0]const u8 = "v0.21.9";
 
 /// SDK version for `--label dagger.io/sdk.version:x.y.z` metadata.
-pub const sdk_version: [:0]const u8 = "0.5.0"; // x-release-please-version
+pub const sdk_version: [:0]const u8 = "0.5.1"; // x-release-please-version
 
 /// SDK major version for compatibility checks.
 pub const VERSION_MAJOR = 0; // x-release-please-major
@@ -22,7 +22,7 @@ pub const VERSION_MAJOR = 0; // x-release-please-major
 pub const VERSION_MINOR = 5; // x-release-please-minor
 
 /// SDK patch version for bugfix releases.
-pub const VERSION_PATCH = 0; // x-release-please-patch
+pub const VERSION_PATCH = 1; // x-release-please-patch
 
 pub const sdk_name: []const u8 = "zig";
 

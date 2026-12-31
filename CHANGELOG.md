@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/MChorfa/dagger-zig/compare/v0.5.0...v0.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **compliance:** ship only a CycloneDX 1.7 SBOM with releases ([#60](https://github.com/MChorfa/dagger-zig/issues/60)) ([a5d11dc](https://github.com/MChorfa/dagger-zig/commit/a5d11dca44916e3a2bd462278515a549bfaea637))
+* **sdk:** use upstream otel-go instead of a vendored copy ([#61](https://github.com/MChorfa/dagger-zig/issues/61)) ([043493c](https://github.com/MChorfa/dagger-zig/commit/043493c25ca11b0c3a66cbf1d7c54858699d3a7b))
+
 ## [0.5.0](https://github.com/MChorfa/dagger-zig/compare/v0.4.0...v0.5.0) (2026-12-31)
 
 
