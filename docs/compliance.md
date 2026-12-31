@@ -10,7 +10,7 @@
 | Area                   | How                                                      | Where                                              |
 | ---------------------- | -------------------------------------------------------- | -------------------------------------------------- |
 | Dependency footprint   | Zero third-party dependencies (Zig stdlib only)          | `build.zig.zon` (`.dependencies = .{}`)            |
-| SBOM                   | CycloneDX + SPDX, generated with Syft                    | `ci/build` (`generateSBOM`)                        |
+| SBOM                   | CycloneDX 1.7, generated with Syft                       | `ci/build` (`generateSBOM`)                        |
 | Static analysis        | Semgrep                                                  | `ci/security`, `.github/workflows/security.yml`    |
 | Secret scanning        | GitLeaks                                                 | `ci/security`                                      |
 | Dependency scanning    | Grype                                                    | `ci/security`                                      |

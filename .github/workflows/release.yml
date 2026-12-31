@@ -118,7 +118,7 @@ jobs:
       # and SBOMs under sbom/. Package each target into a release tarball with a
       # SHA-256 checksum so there is a concrete artifact to attest and sign.
       # Also emit an aggregate checksums file plus a release-manifest checksum
-      # rooted in the SPDX SBOM so downstream consumers can verify the release
+      # rooted in the SBOM so downstream consumers can verify the release
       # inventory and the SBOM anchor independently.
       - name: Package per-target tarballs + checksums
         env:
@@ -133,7 +133,7 @@ jobs:
           done
           cp artifacts/sbom/* dist/ 2>/dev/null || true
           (cd dist && sha256sum *.tar.gz > checksums.sha256)
-          sha256sum dist/sbom.spdx.json | awk '{print $1}' > dist/release-manifest.sha256
+          sha256sum dist/sbom.cdx.json | awk '{print $1}' > dist/release-manifest.sha256
           (cd dist && for f in *.tar.gz; do sha256sum "$f" > "$f.sha256"; done)
           ls -la dist
 

@@ -168,12 +168,10 @@ pub const CiPipeline = struct {
             "0000000000000000000000000000000000000000000000000000000000000000",
         );
         const sbom_cdx = try SbomGenerator.cyclonedx(&SbomGenerator{}, ctx, source);
-        const sbom_spdx = try SbomGenerator.spdx(&SbomGenerator{}, ctx, source);
 
         var attestations = try ctx.directory();
         attestations = try attestations.withFile("provenance.json", provenance, .{});
         attestations = try attestations.withFile("sbom.cdx.json", sbom_cdx, .{});
-        attestations = try attestations.withFile("sbom.spdx.json", sbom_spdx, .{});
 
         return attestations;
     }

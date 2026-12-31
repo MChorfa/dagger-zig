@@ -15,6 +15,9 @@ fn writeArtifactDirectory(ctx: *dagger.Context, files: []const struct { path: []
     return artifact.directory("/", .{});
 }
 
+/// Pinned by digest. Writes CycloneDX 1.7, which v1.14.0 did not.
+const syft_image = "ghcr.io/anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03";
+
 pub const Pipeline = struct {
     pub fn lint(
         self: *const Pipeline,
@@ -92,13 +95,12 @@ pub const Pipeline = struct {
         _ = self;
 
         var sbom_runner = try ctx.container();
-        sbom_runner = try sbom_runner.from("ghcr.io/anchore/syft:v1.14.0", .{});
+        sbom_runner = try sbom_runner.from(syft_image, .{});
         sbom_runner = try sbom_runner.withDirectory("/src", source, .{});
         sbom_runner = try sbom_runner.withNewFile("/results/.keep", "", .{});
         sbom_runner = try sbom_runner.withExec(&.{
             "/syft", "dir:/src",
-            "-o",    "cyclonedx-json=/results/sbom.cdx.json",
-            "-o",    "spdx-json=/results/sbom.spdx.json",
+            "-o",    "cyclonedx-json@1.7=/results/sbom.cdx.json",
         }, .{});
         const sbom_results = try sbom_runner.directory("/results", .{});
 
@@ -106,7 +108,7 @@ pub const Pipeline = struct {
         hasher = try hasher.from("alpine:latest", .{});
         hasher = try hasher.withDirectory("/sbom", sbom_results, .{});
         hasher = try hasher.withExec(&.{
-            "sh", "-c", "sha256sum /sbom/sbom.spdx.json | awk '{print $1}'",
+            "sh", "-c", "sha256sum /sbom/sbom.cdx.json | awk '{print $1}'",
         }, .{});
         const sbom_hash_raw = try hasher.stdout();
         const sbom_hash = std.mem.trim(u8, sbom_hash_raw, " \t\r\n");
@@ -130,7 +132,7 @@ pub const Pipeline = struct {
         const json_fmt =
             "{{" ++
             "\"_type\":\"https://in-toto.io/Statement/v1\"," ++
-            "\"subject\":[{{\"name\":\"sbom.spdx.json\",\"digest\":{{\"sha256\":\"{s}\"}}}}]," ++
+            "\"subject\":[{{\"name\":\"sbom.cdx.json\",\"digest\":{{\"sha256\":\"{s}\"}}}}]," ++
             "\"predicateType\":\"https://slsa.dev/provenance/v1\"," ++
             "\"predicate\":{{" ++
             "\"buildDefinition\":{{" ++

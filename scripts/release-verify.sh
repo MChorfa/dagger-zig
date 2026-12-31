@@ -45,7 +45,10 @@ else
 fi
 
 if [ -f release-manifest.sha256 ]; then
-  sbom_sha="$(sha256sum sbom.spdx.json | awk '{print $1}')"
+  sbom=sbom.cdx.json
+  # Releases up to v0.5.0 also have an SPDX list, and their manifest covers that one.
+  if [ -f sbom.spdx.json ]; then sbom=sbom.spdx.json; fi
+  sbom_sha="$(sha256sum "${sbom}" | awk '{print $1}')"
   manifest_sha="$(tr -d ' \t\r\n' < release-manifest.sha256)"
   if [ "${sbom_sha}" = "${manifest_sha}" ]; then
     echo "   ✅ release manifest checksum"
