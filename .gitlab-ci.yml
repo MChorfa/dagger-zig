@@ -104,12 +104,10 @@ sbom:
   stage: attest
   image: anchore/syft:latest
   script:
-    - syft dir:. -o cyclonedx-json=sbom.cdx.json
-    - syft dir:. -o spdx-json=sbom.spdx.json
+    - syft dir:. -o cyclonedx-json@1.7=sbom.cdx.json
   artifacts:
     paths:
       - sbom.cdx.json
-      - sbom.spdx.json
     expire_in: 1 year
   rules:
     - if: $CI_COMMIT_TAG

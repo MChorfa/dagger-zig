@@ -32,7 +32,7 @@ Public key publication is pending. Use GitHub Security Advisories or email for n
 
 - **SLSA Build Level 3** provenance attestations using in-toto
 - **Sigstore** keyless signing with OIDC
-- **SBOM** generation (SPDX + CycloneDX) for every release
+- **SBOM** generation (CycloneDX 1.7) for every release
 - **Reproducible builds** with locked dependencies
 
 ### Runtime Security

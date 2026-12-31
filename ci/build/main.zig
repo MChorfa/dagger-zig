@@ -11,6 +11,9 @@ const zig_install =
     \\ln -sf "/usr/local/zig-${ARCH}-linux-0.16.0/zig" /usr/local/bin/zig
 ;
 
+/// Pinned by digest. Writes CycloneDX 1.7, which v1.14.0 did not.
+const syft_image = "ghcr.io/anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03";
+
 /// Build module: multi-arch compilation, SBOM, cross-platform matrix builds with caching
 pub const Build = struct {
     const Platforms = [_][]const u8{
@@ -87,27 +90,25 @@ pub const Build = struct {
         return results.directory("/builds", .{});
     }
 
-    /// generateSBOM creates CycloneDX and SPDX manifests with caching
+    /// generateSBOM lists the source tree as CycloneDX 1.7
     pub fn generateSBOM(
         ctx: *dagger.Context,
         source: dagger.Directory,
     ) !dagger.Directory {
         var sbom = try ctx.container();
-        sbom = try sbom.from("ghcr.io/anchore/syft:v1.14.0", .{});
+        sbom = try sbom.from(syft_image, .{});
         sbom = try sbom.withDirectory("/src", source, .{});
         sbom = try sbom.withWorkdir("/src", .{});
 
         // syft image is distroless (no shell); seed /results so syft can write
-        // into it, then emit both formats in a single invocation.
+        // into it.
         sbom = try sbom.withNewFile("/results/.keep", "", .{});
         // The binary lives at the image root (scratch-based image, not on PATH).
         sbom = try sbom.withExec(&.{
             "/syft",
             "dir:/src",
             "-o",
-            "cyclonedx-json=/results/sbom.cdx.json",
-            "-o",
-            "spdx-json=/results/sbom.spdx.json",
+            "cyclonedx-json@1.7=/results/sbom.cdx.json",
         }, .{});
 
         return sbom.directory("/results", .{});
@@ -133,7 +134,7 @@ pub const Build = struct {
         hasher = try hasher.from("alpine:latest", .{});
         hasher = try hasher.withDirectory("/sbom", sbom_dir, .{});
         hasher = try hasher.withExec(&.{
-            "sh", "-c", "sha256sum /sbom/sbom.spdx.json | awk '{print $1}'",
+            "sh", "-c", "sha256sum /sbom/sbom.cdx.json | awk '{print $1}'",
         }, .{});
         const sbom_hash_raw = try hasher.stdout();
         const sbom_hash = std.mem.trim(u8, sbom_hash_raw, " \t\r\n");
@@ -141,7 +142,7 @@ pub const Build = struct {
         const json_fmt =
             "{{" ++
             "\"_type\":\"https://in-toto.io/Statement/v1\"," ++
-            "\"subject\":[{{\"name\":\"sbom.spdx.json\",\"digest\":{{\"sha256\":\"{s}\"}}}}]," ++
+            "\"subject\":[{{\"name\":\"sbom.cdx.json\",\"digest\":{{\"sha256\":\"{s}\"}}}}]," ++
             "\"predicateType\":\"https://slsa.dev/provenance/v1\"," ++
             "\"predicate\":{{" ++
             "\"buildDefinition\":{{" ++
@@ -171,7 +172,7 @@ pub const Build = struct {
                 "--yes",            "--predicate",
                 "/provenance.json", "--type",
                 "slsaprovenance1",  "--output-bundle",
-                "/output.bundle",   "/sbom/sbom.spdx.json",
+                "/output.bundle",   "/sbom/sbom.cdx.json",
             }, .{});
             const attestation_file = try signer.file("/output.bundle", .{});
             artifacts = try artifacts.withFile("/attestation.bundle", attestation_file, .{});

@@ -20,7 +20,7 @@ const policy_rego =
     \\
     \\has_correct_subject if {
     \\    some i
-    \\    input.subject[i].name == "sbom.spdx.json"
+    \\    input.subject[i].name == "sbom.cdx.json"
     \\    count(input.subject[i].digest.sha256) == 64
     \\}
     \\

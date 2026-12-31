@@ -31,7 +31,7 @@ The current release is v0.5.0. It provides a synchronous client for Linux and ma
 
 The project is self-hosting. The CI pipeline in [`ci/`](ci/) is a Dagger module written in Zig with this SDK.
 
-Tagged releases publish CycloneDX and SPDX SBOMs, Sigstore signatures, and SLSA Build Level 3 provenance. See [docs/compliance.md](docs/compliance.md).
+Tagged releases publish a CycloneDX SBOM, Sigstore signatures, and SLSA Build Level 3 provenance. See [docs/compliance.md](docs/compliance.md).
 
 ## Supported features
 
