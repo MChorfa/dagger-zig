@@ -25,7 +25,7 @@ pub fn build(client: *dagger.Client, io: std.Io) !void {
     defer span.end();
 
     try span.setAttribute("image", "alpine:latest");
-    const ctr = try client.dag().container(.{}).from("alpine:latest");
+    const ctr = try client.dag().container(.{}).from("alpine:latest", .{});
     try span.addEvent("container-created", .{});
 
     _ = ctr;

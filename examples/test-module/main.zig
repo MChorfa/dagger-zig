@@ -27,29 +27,28 @@ const TestModule = struct {
         const dag = ctx.dag();
 
         // Run tests inside a container.
-        const ctr = try dag.container();
-        const base = try ctr.from("alpine:3.20");
+        const ctr = try dag.container(.{});
+        const base = try ctr.from("alpine:3.20", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
-        }, null, null, null, null, null, null, null, null, null, null);
-        const with_src = try with_deps
-            .withMountedDirectory("/src", src)
-            .withWorkdir("/src", null);
+        }, .{});
+        const mounted = try with_deps.withMountedDirectory("/src", src, .{});
+        const with_src = try mounted.withWorkdir("/src", .{});
 
         // Run the test suite and capture stdout.
         const tested = try with_src.withExec(&.{
             "zig", "build", "test",
-        }, null, null, null, null, null, null, null, null, null, null);
+        }, .{});
         const output = try tested.stdout();
 
         // Write the test output to a file in a new directory.
         var results = try dag.directory();
-        results = try results.withNewFile("test-output.txt", output);
+        results = try results.withNewFile("test-output.txt", output, .{});
 
         // Also capture the exit code info.
         const exit_code = try tested.exitCode();
         const exit_msg = try std.fmt.allocPrint(ctx.arena, "Exit code: {d}\n", .{exit_code});
-        results = try results.withNewFile("exit-code.txt", exit_msg);
+        results = try results.withNewFile("exit-code.txt", exit_msg, .{});
 
         return results;
     }
@@ -64,18 +63,17 @@ const TestModule = struct {
         _ = self;
         const dag = ctx.dag();
 
-        const ctr = try dag.container();
-        const base = try ctr.from("alpine:3.20");
+        const ctr = try dag.container(.{});
+        const base = try ctr.from("alpine:3.20", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
-        }, null, null, null, null, null, null, null, null, null, null);
-        const with_src = try with_deps
-            .withMountedDirectory("/src", src)
-            .withWorkdir("/src", null);
+        }, .{});
+        const mounted = try with_deps.withMountedDirectory("/src", src, .{});
+        const with_src = try mounted.withWorkdir("/src", .{});
 
         const tested = try with_src.withExec(&.{
             "zig", "build", "test",
-        }, null, null, null, null, null, null, null, null, null, null);
+        }, .{});
         const code = try tested.exitCode();
         return code == 0;
     }

@@ -121,20 +121,8 @@ pub fn main(init: std.process.Init) !void {
     defer client.close();
 
     const ctr = try client.dag().container(.{});
-    const ctr_image = try ctr.from("alpine:3.20");
-    const ctr_exec = try ctr_image.withExec(
-        &.{ "echo", "Hello from Dagger Zig" },
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    );
+    const ctr_image = try ctr.from("alpine:3.20", .{});
+    const ctr_exec = try ctr_image.withExec(&.{ "echo", "Hello from Dagger Zig" }, .{});
 
     const out = try ctr_exec.stdout();
     defer gpa.free(out);
@@ -170,66 +158,22 @@ pub fn main(init: std.process.Init) !void {
 
     const dag = client.dag();
 
-    const build_base = try dag.container(null);
-    const build_env = try build_base.from("golang:1.24-alpine");
-    const build_code = try build_env.withExec(
-        &.{
+    const build_base = try dag.container(.{});
+    const build_env = try build_base.from("golang:1.24-alpine", .{});
+    const build_code = try build_env.withExec(&.{
             "sh",
             "-c",
             "mkdir -p /src && echo 'package main; import \"fmt\"; func main() { fmt.Println(\"Server operational\") }' > /src/main.go",
-        },
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    );
-    const build_dir = try build_code.withWorkdir("/src", null);
-    const build_done = try build_dir.withExec(
-        &.{ "go", "build", "-ldflags=-s -w", "-o", "server", "main.go" },
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    );
+        }, .{});
+    const build_dir = try build_code.withWorkdir("/src", .{});
+    const build_done = try build_dir.withExec(&.{ "go", "build", "-ldflags=-s -w", "-o", "server", "main.go" }, .{});
 
-    const binary = try build_done.file("/src/server", null);
-    var binary_id = try binary.id();
-    defer binary_id.deinit(gpa);
+    const binary = try build_done.file("/src/server", .{});
 
-    const runtime_base = try dag.container(null);
-    const runtime_env = try runtime_base.from("alpine:3.20");
-    const runtime_app = try runtime_env.withFile(
-        "/usr/local/bin/server",
-        binary_id.value,
-        null,
-        null,
-        null,
-    );
-    const runtime_perm = try runtime_app.withExec(
-        &.{ "chmod", "+x", "/usr/local/bin/server" },
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    );
+    const runtime_base = try dag.container(.{});
+    const runtime_env = try runtime_base.from("alpine:3.20", .{});
+    const runtime_app = try runtime_env.withFile("/usr/local/bin/server", binary, .{});
+    const runtime_perm = try runtime_app.withExec(&.{ "chmod", "+x", "/usr/local/bin/server" }, .{});
 
     const test_run = try runtime_perm.withExec(&.{"/usr/local/bin/server"}, .{});
 
@@ -242,7 +186,7 @@ pub fn main(init: std.process.Init) !void {
 }
 ```
 
-Artifacts are transferred across containers by capturing their identifier through `file.id()` and mounting them into target containers with `withFile`.
+Artifacts are transferred across containers by passing the `File` handle to `withFile` on the target container. The SDK resolves its identifier for you.
 
 ## Stage 4: Caching compiler and package manager artifacts
 
@@ -261,62 +205,20 @@ pub fn main(init: std.process.Init) !void {
 
     const dag = client.dag();
 
-    const zig_cache = try dag.cacheVolume("zig-global-cache-v1");
-    var zig_cache_id = try zig_cache.id();
-    defer zig_cache_id.deinit(gpa);
+    const zig_cache = try dag.cacheVolume("zig-global-cache-v1", .{});
 
-    const apk_cache = try dag.cacheVolume("alpine-apk-cache-v1");
-    var apk_cache_id = try apk_cache.id();
-    defer apk_cache_id.deinit(gpa);
+    const apk_cache = try dag.cacheVolume("alpine-apk-cache-v1", .{});
 
-    const base = try dag.container(null);
-    const ctr = try base.from("alpine:3.20");
+    const base = try dag.container(.{});
+    const ctr = try base.from("alpine:3.20", .{});
 
-    const cached_apk = try ctr.withMountedCache(
-        "/etc/apk/cache",
-        apk_cache_id.value,
-        null,
-        null,
-        null,
-        null,
-    );
+    const cached_apk = try ctr.withMountedCache("/etc/apk/cache", apk_cache, .{});
 
-    const with_zig = try cached_apk.withExec(
-        &.{ "apk", "add", "--no-cache", "zig" },
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    );
+    const with_zig = try cached_apk.withExec(&.{ "apk", "add", "--no-cache", "zig" }, .{});
 
-    const cached_zig = try with_zig.withMountedCache(
-        "/root/.cache/zig",
-        zig_cache_id.value,
-        null,
-        null,
-        null,
-        null,
-    );
+    const cached_zig = try with_zig.withMountedCache("/root/.cache/zig", zig_cache, .{});
 
-    const test_build = try cached_zig.withExec(
-        &.{ "zig", "version" },
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    );
+    const test_build = try cached_zig.withExec(&.{ "zig", "version" }, .{});
 
     const version_str = try test_build.stdout();
     defer gpa.free(version_str);
@@ -371,20 +273,8 @@ fn inspectImage(
     slot.tag = target.tag;
 
     const base = client.dag().container(.{}) catch return error.Canceled;
-    const ctr = base.from(target.tag) catch return error.Canceled;
-    const run = ctr.withExec(
-        &.{ "sh", "-c", target.command },
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    ) catch return error.Canceled;
+    const ctr = base.from(target.tag, .{}) catch return error.Canceled;
+    const run = ctr.withExec(&.{ "sh", "-c", target.command }, .{}) catch return error.Canceled;
 
     slot.output = run.stdout() catch return error.Canceled;
 }
@@ -463,32 +353,13 @@ pub const Builder = struct {
     ) !dagger.Container {
         _ = self;
         const dag = ctx.dag();
-        const base = try dag.container(null);
-        const alpine = try base.from("alpine:3.20");
+        const base = try dag.container(.{});
+        const alpine = try base.from("alpine:3.20", .{});
 
-        const src_id = (try src.id()).value;
-        const mounted = try alpine.withMountedDirectory(
-            "/workspace",
-            src_id,
-            null,
-            null,
-            null,
-        );
-        const working = try mounted.withWorkdir("/workspace", null);
+        const mounted = try alpine.withMountedDirectory("/workspace", src, .{});
+        const working = try mounted.withWorkdir("/workspace", .{});
 
-        return working.withExec(
-            &.{ "sh", "-c", "echo 'Build finished' > build.log" },
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-        );
+        return working.withExec(&.{ "sh", "-c", "echo 'Build finished' > build.log" }, .{});
     }
 
     /// Evaluates the source directory and returns structured build metadata.
@@ -565,10 +436,10 @@ pub const ShieldcnModule = struct {
         _ = self;
         const dag = ctx.dag();
 
-        const zig_cache = try dag.cacheVolume("zig-pkg-cache");
+        const zig_cache = try dag.cacheVolume("zig-pkg-cache", .{});
 
         var ctr = try ctx.container();
-        ctr = try ctr.from("alpine:3.20");
+        ctr = try ctr.from("alpine:3.20", .{});
         ctr = try ctr.withExec(&.{ "apk", "add", "--no-cache", "zig", "git" }, .{});
         ctr = try ctr.withDirectory("/workspace", src, .{});
         ctr = try ctr.withMountedCache("/root/.cache/zig", zig_cache, .{});
@@ -581,7 +452,7 @@ pub const ShieldcnModule = struct {
         const binary = try ctr.file("/workspace/zig-out/bin/server", .{});
 
         var runtime = try ctx.container();
-        runtime = try runtime.from("alpine:3.20");
+        runtime = try runtime.from("alpine:3.20", .{});
         runtime = try runtime.withExec(&.{ "apk", "add", "--no-cache", "ca-certificates" }, .{});
         runtime = try runtime.withFile("/usr/local/bin/server", binary, .{});
         return runtime.withEntrypoint(&.{"/usr/local/bin/server"}, .{});
@@ -617,11 +488,11 @@ pub const GoModule = struct {
         _ = self;
         const dag = ctx.dag();
 
-        const mod_cache = try dag.cacheVolume("gomod-cache");
-        const build_cache = try dag.cacheVolume("gobuild-cache");
+        const mod_cache = try dag.cacheVolume("gomod-cache", .{});
+        const build_cache = try dag.cacheVolume("gobuild-cache", .{});
 
         var ctr = try ctx.container();
-        ctr = try ctr.from("golang:1.24-alpine");
+        ctr = try ctr.from("golang:1.24-alpine", .{});
         ctr = try ctr.withDirectory("/app", src, .{});
         ctr = try ctr.withMountedCache("/go/pkg/mod", mod_cache, .{});
         ctr = try ctr.withMountedCache("/root/.cache/go-build", build_cache, .{});
@@ -670,11 +541,11 @@ pub const RustModule = struct {
         _ = self;
         const dag = ctx.dag();
 
-        const cargo_cache = try dag.cacheVolume("cargo-registry");
-        const target_cache = try dag.cacheVolume("cargo-target");
+        const cargo_cache = try dag.cacheVolume("cargo-registry", .{});
+        const target_cache = try dag.cacheVolume("cargo-target", .{});
 
         var ctr = try ctx.container();
-        ctr = try ctr.from("rust:1.85-alpine");
+        ctr = try ctr.from("rust:1.85-alpine", .{});
         ctr = try ctr.withExec(&.{ "apk", "add", "--no-cache", "musl-dev" }, .{});
         ctr = try ctr.withDirectory("/app", src, .{});
         ctr = try ctr.withMountedCache("/usr/local/cargo/registry", cargo_cache, .{});
@@ -735,7 +606,7 @@ pub const EbpfArtifactModule = struct {
 
         // 1. Build environment with clang, llvm, libbpf, and openssl
         var builder = try ctx.container();
-        builder = try builder.from("ubuntu:24.04");
+        builder = try builder.from("ubuntu:24.04", .{});
         builder = try builder.withExec(&.{
             "apt-get", "update", "-y",
         }, .{});
@@ -759,7 +630,7 @@ pub const EbpfArtifactModule = struct {
         //    - application/vnd.csumguard.evidence.v1+json (verification ledger)
         //    - application/vnd.in-toto+json (SLSA provenance attestation)
         var packager = try ctx.container();
-        packager = try packager.from("ghcr.io/oras-project/oras:v1.2.2");
+        packager = try packager.from("ghcr.io/oras-project/oras:v1.2.2", .{});
         packager = try packager.withMountedDirectory("/dist", dist, .{});
         packager = try packager.withWorkdir("/dist", .{});
 
@@ -863,7 +734,7 @@ The Dagger CLI handles container provisioning, caching, and execution identicall
 ## Suggested edits for existing documentation files
 
 ### 1. `docs/getting-started.md`
-Update the minimal snippet to use `pub fn main(init: std.process.Init) !void` matching Zig 0.16/0.17 and correct generated signatures (`container(null)`, `from(...)`, `withExec(..., null, ...)`), then link directly to `zero-to-hero.md` for the full progression:
+Update the minimal snippet to use `pub fn main(init: std.process.Init) !void` matching Zig 0.16/0.17 and correct generated signatures (`container(.{})`, `from(..., .{})`, `withExec(..., .{})`), then link directly to `zero-to-hero.md` for the full progression:
 
 ```markdown
 # Getting started
@@ -904,20 +775,8 @@ pub fn main(init: std.process.Init) !void {
     defer client.close();
 
     const ctr = try client.dag().container(.{});
-    const based = try ctr.from("alpine:latest");
-    const exec = try based.withExec(
-        &.{ "echo", "hello from zig" },
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-    );
+    const based = try ctr.from("alpine:latest", .{});
+    const exec = try based.withExec(&.{ "echo", "hello from zig" }, .{});
 
     const out = try exec.stdout();
     defer gpa.free(out);

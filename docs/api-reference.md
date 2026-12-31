@@ -20,7 +20,7 @@ Get root query builder for fluent API chaining.
 ```zig
 const ctr = try client.dag()
     .container(.{})
-    .from("alpine");
+    .from("alpine", .{});
 ```
 
 ### `client.close()`
@@ -98,6 +98,6 @@ const secret = try ctx.dag().setSecret("TOKEN", token);
 Get or create named cache volume.
 
 ```zig
-const cache = try ctx.dag().cacheVolume("go-mod-cache");
+const cache = try ctx.dag().cacheVolume("go-mod-cache", .{});
 const ctr = try ctr.withMountedCache("/go/pkg/mod", cache, .{});
 ```
