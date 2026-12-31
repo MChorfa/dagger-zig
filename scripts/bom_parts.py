@@ -5,8 +5,7 @@
     scripts/bom_parts.py refresh            read new or changed GitHub Actions (network)
     scripts/bom_parts.py syft REAL ARGS...  run syft, then complete its output
 
-syft lists the GitHub Actions without licenses or hashes, and the vendored copy
-of github.com/dagger/otel-go without a version.
+syft lists the GitHub Actions without licenses or hashes.
 """
 import hashlib
 import io
@@ -38,10 +37,6 @@ def digest(files):
     for path, data in sorted(files):
         h.update(path.encode() + b"\0" + data + b"\0")
     return h.hexdigest()
-
-
-def tree(folder):
-    return [(p.relative_to(folder).as_posix(), p.read_bytes()) for p in folder.rglob("*") if p.is_file()]
 
 
 def license_of(name, text):
@@ -106,12 +101,9 @@ def check():
         have = listed.get(name, {})
         if have.get("version") != version or commit not in (None, have.get("commit")):
             errors.append(f"{name}: the workflows and the list do not match. Run scripts/bom_parts.py refresh")
-    vendored = parts["vendored"]
-    if digest(tree(ROOT / vendored["folder"])) != vendored["sha384"]:
-        errors.append(f"{vendored['folder']} has changed, so check which upstream version it is now")
     if errors:
         sys.exit("scripts/bom-parts.json is out of date:\n  " + "\n  ".join(errors))
-    print(f"parts list matches: {len(listed)} actions and {vendored['name']}")
+    print(f"parts list matches: {len(listed)} actions")
 
 
 def refresh():
@@ -149,7 +141,6 @@ def describe(comp, part, hash_of):
 
 def enrich(bom):
     parts = json.loads(LIST.read_text())
-    vendored = parts["vendored"]
     for comp in bom["components"]:
         name = comp["name"]
         if comp.get("purl", "").startswith("pkg:github/"):
@@ -158,11 +149,6 @@ def enrich(bom):
                 sys.exit(f"syft found {name} {comp.get('version')}, which is not in the list")
             describe(comp, action, f"source files at commit {action['commit']}, see scripts/bom_parts.py")
             comp["supplier"] = {"name": name.split("/")[0]}
-        elif name == vendored["name"]:
-            comp["version"] = vendored["version"]
-            comp["purl"] = f"pkg:golang/{name}@{vendored['version']}"
-            comp["pedigree"] = {"notes": vendored["changes"]}
-            describe(comp, vendored, f"files in {vendored['folder']}, see scripts/bom_parts.py")
         elif name in parts["go_licenses"]:
             comp["licenses"] = [{"license": {"id": parts["go_licenses"][name]}}]
 
