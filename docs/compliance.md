@@ -48,7 +48,7 @@ Tagged releases carry SLSA build provenance and a keyless signature, wired in `r
 One command (runs all three checks below for every tarball):
 
 ```bash
-scripts/release-verify.sh v0.4.0   # tag defaults to the latest release
+scripts/release-verify.sh v0.5.0   # tag defaults to the latest release
 ```
 
 Or run the checks individually:

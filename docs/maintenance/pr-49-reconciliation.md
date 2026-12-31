@@ -2,7 +2,7 @@
 
 > **Historical record.** This describes the review of 2026-10-28, before PR #53
 > changed the generated API. The guides no longer use the v0.4.0 archive or its
-> hash. They use the new API and fetch the SDK from `main` until the next release.
+> hash. They use the new API and v0.5.0.
 
 Reviewed 2026-10-28 against immutable revisions:
 

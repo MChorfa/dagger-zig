@@ -1,8 +1,8 @@
 # Getting Started
 
-This guide uses the SDK from `main` with Zig 0.16 or 0.17 and Dagger v0.21.9.
-The generated API changed after v0.4.0, so these examples do not compile with
-that release. See [Upgrading from dagger-zig 0.4](migration.md#upgrading-from-dagger-zig-04).
+This guide uses SDK v0.5.0 with Zig 0.16 or 0.17 and Dagger v0.21.9. The
+generated API changed in v0.5.0, so these examples do not compile with older
+releases. See [Upgrading from dagger-zig 0.4](migration.md#upgrading-from-dagger-zig-04).
 
 A live Dagger engine is required to run the pipeline, but compilation can run
 offline once dependencies are cached.
@@ -15,16 +15,13 @@ Create a project and let Zig calculate and record the dependency hash:
 mkdir my-pipeline
 cd my-pipeline
 zig init
-zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
+zig fetch --save=dagger_sdk https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.5.0.tar.gz
 ```
 
 Keep the generated fingerprint and paths in `build.zig.zon`. The top-level
 `.version` describes **your package** (for example, `0.1.0`), independently of
 the SDK release. Commit the URL and hash emitted by `zig fetch`; do not copy a
 placeholder hash. `build.zig.zon` uses Zig Object Notation, not JSON.
-
-`zig fetch` pins the current commit of `main`, so later changes there do not
-affect your build until you fetch again.
 
 Replace `build.zig` with:
 

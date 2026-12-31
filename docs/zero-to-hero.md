@@ -27,12 +27,12 @@ The SDK operates in two distinct modes:
 1. Client mode: a standalone Zig binary that connects to the local Dagger engine session to orchestrate pipelines.
 2. Module mode: an exported Dagger module that runs inside an engine container, exposing functions to the Dagger CLI and Daggerverse.
 
-This guide follows `main`. The generated API changed after v0.4.0, so the examples do not compile with that release; see [Upgrading from dagger-zig 0.4](migration.md#upgrading-from-dagger-zig-04).
+This guide uses SDK v0.5.0. The generated API changed in that release, so the examples do not compile with older ones; see [Upgrading from dagger-zig 0.4](migration.md#upgrading-from-dagger-zig-04).
 
 To add the SDK to an existing Zig project, let Zig record the dependency in `build.zig.zon`:
 
 ```bash
-zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
+zig fetch --save=dagger_sdk https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.5.0.tar.gz
 ```
 
 The result looks like this:
@@ -44,9 +44,8 @@ The result looks like this:
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .dagger_sdk = .{
-            // Written by: zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
-            .url = "git+https://github.com/MChorfa/dagger-zig#<commit>",
-            .hash = "<hash>",
+            .url = "https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.5.0.tar.gz",
+            .hash = "dagger_sdk-0.5.0-LXrZ7IOvJAAcUbGF1527UJ07LQUns9vZnk2hlekqIYQd",
         },
     },
     .paths = .{
@@ -336,7 +335,7 @@ A module directory must contain a `dagger.json` configuration file:
 {
   "name": "builder",
   "engineVersion": "v0.21.7",
-  "sdk": "github.com/MChorfa/dagger-zig/sdk@main",
+  "sdk": "github.com/MChorfa/dagger-zig/sdk@v0.5.0",
   "source": "."
 }
 ```
@@ -758,9 +757,8 @@ Add `dagger_sdk` to `build.zig.zon`:
     .version = "0.1.0",
     .dependencies = .{
         .dagger_sdk = .{
-            // Written by: zig fetch --save=dagger_sdk git+https://github.com/MChorfa/dagger-zig
-            .url = "git+https://github.com/MChorfa/dagger-zig#<commit>",
-            .hash = "<hash>",
+            .url = "https://github.com/MChorfa/dagger-zig/archive/refs/tags/v0.5.0.tar.gz",
+            .hash = "dagger_sdk-0.5.0-LXrZ7IOvJAAcUbGF1527UJ07LQUns9vZnk2hlekqIYQd",
         },
     },
     .paths = .{ "build.zig", "build.zig.zon", "src" },

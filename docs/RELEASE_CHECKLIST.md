@@ -61,5 +61,5 @@ zig build
 zig build test
 zig build test-module
 zig build bench
-scripts/release-verify.sh v0.4.0
+scripts/release-verify.sh v0.5.0
 ```

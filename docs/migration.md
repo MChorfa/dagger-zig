@@ -4,9 +4,9 @@ Guide for developers coming from Go or Python SDKs.
 
 ## Upgrading from dagger-zig 0.4
 
-The generated API changed in three ways:
+The generated API changed in three ways in v0.5.0:
 
-| 0.4 | Now |
+| 0.4 | 0.5 |
 | --- | --- |
 | Optional arguments are positional: `ctr.from("alpine", null)` | One options struct, always passed: `ctr.from("alpine", .{})` |
 | Objects are passed by ID: `ctr.withDirectory("/src", id.value, null, ...)` | Objects are passed directly: `ctr.withDirectory("/src", dir, .{})` |
