@@ -40,16 +40,15 @@ const ObjectModule = struct {
         const dag = ctx.dag();
 
         // Build the source in a container.
-        const ctr = try dag.container();
-        const base = try ctr.from("alpine:3.20");
+        const ctr = try dag.container(.{});
+        const base = try ctr.from("alpine:3.20", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
-        }, null, null, null, null, null, null, null, null, null, null);
-        const with_src = try with_deps
-            .withMountedDirectory("/src", src)
-            .withWorkdir("/src", null);
+        }, .{});
+        const mounted = try with_deps.withMountedDirectory("/src", src, .{});
+        const with_src = try mounted.withWorkdir("/src", .{});
 
-        const built = try with_src.withExec(&.{ "zig", "build" }, null, null, null, null, null, null, null, null, null, null);
+        const built = try with_src.withExec(&.{ "zig", "build" }, .{});
 
         // Gather metadata.
         const image_ref = try base.id();
@@ -75,16 +74,15 @@ const ObjectModule = struct {
         _ = self;
         const dag = ctx.dag();
 
-        const ctr = try dag.container();
-        const base = try ctr.from("alpine:3.20");
+        const ctr = try dag.container(.{});
+        const base = try ctr.from("alpine:3.20", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
-        }, null, null, null, null, null, null, null, null, null, null);
-        const with_src = try with_deps
-            .withMountedDirectory("/src", src)
-            .withWorkdir("/src", null);
+        }, .{});
+        const mounted = try with_deps.withMountedDirectory("/src", src, .{});
+        const with_src = try mounted.withWorkdir("/src", .{});
 
-        const built = try with_src.withExec(&.{ "zig", "build" }, null, null, null, null, null, null, null, null, null, null);
+        const built = try with_src.withExec(&.{ "zig", "build" }, .{});
         const output = try built.stdout();
 
         // Return a list with a single entry for demonstration.

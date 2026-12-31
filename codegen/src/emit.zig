@@ -105,7 +105,11 @@ pub const Emitter = struct {
         }
 
         // 1. Custom scalars (JSON, Platform — Void is emitted as `void`).
-        for (scalars) |t| try self.emitScalar(t);
+        for (scalars) |t| {
+            // Step 2 writes the wrapper for these itself.
+            if (self.isLegacyIdScalar(t.name.?)) continue;
+            try self.emitScalar(t);
+        }
 
         // 2. `{Name}ID` wrappers for every object/interface.
         for (objects) |t| try self.emitIdWrapper(t.name.?);
@@ -143,6 +147,24 @@ pub const Emitter = struct {
         const builtins = [_][]const u8{ "String", "Float", "Int", "Boolean", "DateTime", "ID" };
         for (builtins) |b| if (std.mem.eql(u8, name, b)) return true;
         return false;
+    }
+
+    /// Live engines still serve the surface that predates `node(id:)`: one
+    /// `XxxID` scalar per object type and one `Query.loadXxxFromID` field. The
+    /// emitter writes its own wrapper and loader under the same names, so the
+    /// legacy ones must be skipped or the output declares them twice.
+    fn isLegacyIdScalar(self: *Emitter, name: []const u8) bool {
+        if (!std.mem.endsWith(u8, name, "ID")) return false;
+        return self.object_names.contains(name[0 .. name.len - "ID".len]);
+    }
+
+    fn isLegacyLoader(self: *Emitter, field_name: []const u8) bool {
+        const prefix = "load";
+        const suffix = "FromID";
+        if (field_name.len <= prefix.len + suffix.len) return false;
+        if (!std.mem.startsWith(u8, field_name, prefix)) return false;
+        if (!std.mem.endsWith(u8, field_name, suffix)) return false;
+        return self.object_names.contains(field_name[prefix.len .. field_name.len - suffix.len]);
     }
 
     fn sortedTypes(self: *Emitter, schema: intro.Schema, kind: []const u8) ![]const intro.FullType {
@@ -251,18 +273,28 @@ pub const Emitter = struct {
             \\    if (leaf != .array) return error.InvalidEnvelope;
             \\
             \\    var out: std.ArrayList([]const u8) = .empty;
-            \\    errdefer out.deinit(allocator);
+            \\    errdefer {
+            \\        for (out.items) |s| allocator.free(s);
+            \\        out.deinit(allocator);
+            \\    }
             \\    for (leaf.array.items) |item| {
             \\        if (item != .object) return error.InvalidEnvelope;
             \\        const idv = item.object.get("id") orelse return error.InvalidEnvelope;
             \\        if (idv != .string) return error.InvalidEnvelope;
-            \\        try out.append(allocator, try allocator.dupe(u8, idv.string));
+            \\        try out.ensureUnusedCapacity(allocator, 1);
+            \\        out.appendAssumeCapacity(try allocator.dupe(u8, idv.string));
             \\    }
             \\    return out.toOwnedSlice(allocator);
             \\}
             \\
+            \\fn freeStrings(allocator: std.mem.Allocator, strings: []const []const u8) void {
+            \\    for (strings) |s| allocator.free(s);
+            \\    allocator.free(strings);
+            \\}
+            \\
             \\/// Rebuild a typed object handle from an engine ID via the modern
-            \\/// `node(id:)` loader scoped by an inline fragment.
+            \\/// `node(id:)` loader scoped by an inline fragment. Copies `id` into the
+            \\/// arena; the caller keeps ownership of the original.
             \\fn loadNode(
             \\    comptime T: type,
             \\    ctx: anytype,
@@ -432,12 +464,14 @@ pub const Emitter = struct {
                 siblings.deinit(self.allocator);
             }
             for (sorted) |f| {
+                if (is_root and self.isLegacyLoader(f.name)) continue;
                 const mn = try self.camelCase(f.name);
                 defer self.allocator.free(mn);
                 try siblings.append(self.allocator, try self.allocator.dupe(u8, bareIdent(mn)));
             }
 
             for (sorted) |f| {
+                if (is_root and self.isLegacyLoader(f.name)) continue;
                 try self.emitField(name, f, siblings.items);
             }
         }
@@ -683,7 +717,9 @@ pub const Emitter = struct {
                 // resolves bare ID lists directly (no subfield needed).
                 try self.print(
                     \\        const __ids = try executeLeaf([]const []const u8, self.allocator, {s}, self.gql);
+                    \\        defer freeStrings(self.allocator, __ids);
                     \\        const __out = try self.allocator.alloc({s}, __ids.len);
+                    \\        errdefer self.allocator.free(__out);
                     \\        for (__ids, 0..) |__id, __i| __out[__i] = try loadNode({s}, self, "{s}", __id);
                     \\        return __out;
                     \\
@@ -691,13 +727,15 @@ pub const Emitter = struct {
             } else if (optional) {
                 try self.print(
                     \\        const __id = try executeLeaf(?[]const u8, self.allocator, {s}, self.gql);
-                    \\        if (__id) |__v| return try loadNode({s}, self, "{s}", __v);
-                    \\        return null;
+                    \\        const __v = __id orelse return null;
+                    \\        defer self.allocator.free(__v);
+                    \\        return try loadNode({s}, self, "{s}", __v);
                     \\
                 , .{ sel_var, obj, obj });
             } else {
                 try self.print(
                     \\        const __id = try executeLeaf([]const u8, self.allocator, {s}, self.gql);
+                    \\        defer self.allocator.free(__id);
                     \\        return try loadNode({s}, self, "{s}", __id);
                     \\
                 , .{ sel_var, obj, obj });
@@ -712,7 +750,9 @@ pub const Emitter = struct {
                     try self.print("        const __sel = try {s}.select(self.arena, \"id\");\n", .{sel_var});
                     try self.print(
                         \\        const __ids = try executeIdList(self.allocator, __sel, self.gql);
+                        \\        defer freeStrings(self.allocator, __ids);
                         \\        const __out = try self.allocator.alloc({s}, __ids.len);
+                        \\        errdefer self.allocator.free(__out);
                         \\        for (__ids, 0..) |__id, __i| __out[__i] = try loadNode({s}, self, "{s}", __id);
                         \\        return __out;
                         \\
@@ -735,7 +775,9 @@ pub const Emitter = struct {
                 if (self.listDepth(f.type) > 0) {
                     try self.print(
                         \\        const __ss = try executeLeaf([]const []const u8, self.allocator, {s}, self.gql);
+                        \\        defer freeStrings(self.allocator, __ss);
                         \\        const __out = try self.allocator.alloc({s}, __ss.len);
+                        \\        errdefer self.allocator.free(__out);
                         \\        for (__ss, 0..) |__v, __i| __out[__i] = try {s}.fromString(__v);
                         \\        return __out;
                         \\
@@ -743,13 +785,15 @@ pub const Emitter = struct {
                 } else if (optional) {
                     try self.print(
                         \\        const __s = try executeLeaf(?[]const u8, self.allocator, {s}, self.gql);
-                        \\        if (__s) |__v| return try {s}.fromString(__v);
-                        \\        return null;
+                        \\        const __v = __s orelse return null;
+                        \\        defer self.allocator.free(__v);
+                        \\        return try {s}.fromString(__v);
                         \\
                     , .{ sel_var, en });
                 } else {
                     try self.print(
                         \\        const __s = try executeLeaf([]const u8, self.allocator, {s}, self.gql);
+                        \\        defer self.allocator.free(__s);
                         \\        return try {s}.fromString(__s);
                         \\
                     , .{ sel_var, en });
@@ -778,6 +822,7 @@ pub const Emitter = struct {
                 if (self.listDepth(f.type) > 0) {
                     try self.print(
                         \\        const __ss = try executeLeaf([]const []const u8, self.allocator, {s}, self.gql);
+                        \\        defer self.allocator.free(__ss);
                         \\        const __out = try self.allocator.alloc({s}, __ss.len);
                         \\        for (__ss, 0..) |__v, __i| __out[__i] = .{{ .value = __v }};
                         \\        return __out;
@@ -1202,6 +1247,30 @@ test "sync-style field emits node-load reconstruction" {
     const src = e.source();
     try testing.expect(std.mem.indexOf(u8, src, "pub fn sync(self: Container) !Container") != null);
     try testing.expect(std.mem.indexOf(u8, src, "loadNode(Container") != null);
+    // loadNode copies the ID, so the decoded string must be released.
+    try testing.expect(std.mem.indexOf(u8, src, "defer self.allocator.free(__id);") != null);
+}
+
+test "object lists release the result when a later step fails" {
+    var e = Emitter.init(testing.allocator);
+    defer e.deinit();
+
+    const port = intro.TypeRef{ .kind = "OBJECT", .name = "Port" };
+    const port_nn = nonNull(&port);
+    const ports = list(&port_nn);
+    const schema: intro.Schema = .{ .types = &.{
+        .{ .kind = "OBJECT", .name = "Port" },
+        .{
+            .kind = "OBJECT",
+            .name = "Container",
+            .fields = &.{.{ .name = "exposedPorts", .type = nonNull(&ports) }},
+        },
+    } };
+
+    try e.emitAll(schema);
+    const src = e.source();
+    const alloc = "const __out = try self.allocator.alloc(Port, __ids.len);\n        errdefer self.allocator.free(__out);";
+    try testing.expect(std.mem.indexOf(u8, src, alloc) != null);
 }
 
 test "id field emits parent ID wrapper" {
@@ -1219,4 +1288,47 @@ test "id field emits parent ID wrapper" {
     try e.emitAll(schema);
     const src = e.source();
     try testing.expect(std.mem.indexOf(u8, src, "pub fn id(self: File) !FileID") != null);
+}
+
+test "legacy XxxID scalars and loadXFromID fields do not duplicate emitted declarations" {
+    var e = Emitter.init(testing.allocator);
+    defer e.deinit();
+
+    // A live engine still serves the pre-`node(id:)` surface next to the
+    // current one. The emitter writes its own ID wrapper and loader per object.
+    const container_nn = nonNull(&.{ .kind = "OBJECT", .name = "Container" });
+    const legacy_id_nn = nonNull(&scalar("ContainerID"));
+    const schema: intro.Schema = .{
+        .queryType = .{ .name = "Query" },
+        .types = &.{
+            .{ .kind = "SCALAR", .name = "ContainerID" },
+            .{ .kind = "SCALAR", .name = "TraceID" },
+            .{
+                .kind = "OBJECT",
+                .name = "Container",
+                .fields = &.{.{ .name = "id", .type = nonNull(&scalar("ID")) }},
+            },
+            .{
+                .kind = "OBJECT",
+                .name = "Query",
+                .fields = &.{
+                    .{
+                        .name = "loadContainerFromID",
+                        .type = container_nn,
+                        .args = &.{.{ .name = "id", .type = legacy_id_nn }},
+                    },
+                    .{ .name = "loadSomethingFromID", .type = container_nn },
+                },
+            },
+        },
+    };
+
+    try e.emitAll(schema);
+    const src = e.source();
+    try testing.expectEqual(1, std.mem.count(u8, src, "pub const ContainerID = struct"));
+    try testing.expectEqual(1, std.mem.count(u8, src, "pub fn loadContainerFromID("));
+    try testing.expect(std.mem.indexOf(u8, src, "loadNode(Container, self, \"Container\", id_arg.value)") != null);
+    // Only names that belong to an emitted object are legacy duplicates.
+    try testing.expectEqual(1, std.mem.count(u8, src, "pub const TraceID = struct"));
+    try testing.expectEqual(1, std.mem.count(u8, src, "pub fn loadSomethingFromID("));
 }

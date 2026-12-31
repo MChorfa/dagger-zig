@@ -11,11 +11,7 @@ pub const SchemaValidator = struct {
     pub fn validate(self: SchemaValidator, ctx: *dagger.Context) !dagger.File {
         _ = self;
         var dir = try ctx.directory();
-        dir = try dir.withNewFile(
-            "schema-validation.md",
-            "# Schema Validation\n\nStatus: stub (validator not yet implemented)\n",
-            null,
-        );
+        dir = try dir.withNewFile("schema-validation.md", "# Schema Validation\n\nStatus: stub (validator not yet implemented)\n", .{});
         return try dir.file("schema-validation.md");
     }
 
@@ -23,7 +19,7 @@ pub const SchemaValidator = struct {
         _ = self;
         const buf = try std.fmt.allocPrint(ctx.arena, "# Conformance: {s}\n\nStatus: stub (validator not yet implemented)\n", .{category});
         var dir = try ctx.directory();
-        dir = try dir.withNewFile("conformance.md", buf, null);
+        dir = try dir.withNewFile("conformance.md", buf, .{});
         return try dir.file("conformance.md");
     }
 };

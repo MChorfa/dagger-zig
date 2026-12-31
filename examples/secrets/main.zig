@@ -26,20 +26,18 @@ pub fn main(init: std.process.Init) !void {
 
     // Set the secret in Dagger
     const secret = try client.dag().setSecret("api-key", api_key);
-    var secret_id = try secret.id();
-    defer secret_id.deinit(gpa);
 
     // Build a container that uses the secret
-    const ctr_raw = try client.dag().container(null);
-    const ctr = try ctr_raw.from("alpine:latest", null);
+    const ctr_raw = try client.dag().container(.{});
+    const ctr = try ctr_raw.from("alpine:latest", .{});
 
     // Mount the secret as an env var (safely - doesn't leak in logs)
     const ctr_with_secret = try ctr
-        .withSecretVariable("API_KEY", secret_id.value);
+        .withSecretVariable("API_KEY", secret);
 
     // Verify secret is accessible but masked in output
     const ctr_verified = try ctr_with_secret
-        .withExec(&.{ "sh", "-c", "echo 'Secret exists:' && test -n \"$API_KEY\" && echo 'YES' || echo 'NO'" }, null, null, null, null, null, null, null, null, null, null);
+        .withExec(&.{ "sh", "-c", "echo 'Secret exists:' && test -n \"$API_KEY\" && echo 'YES' || echo 'NO'" }, .{});
 
     const out = try ctr_verified.stdout();
     defer gpa.free(out);

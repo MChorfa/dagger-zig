@@ -1,0 +1,123 @@
+{
+  "actions": {
+    "actions/attest-build-provenance": {
+      "commit": "e8998f949152b193b063cb0ec769d69d929409be",
+      "license": "MIT",
+      "sha384": "f76d3352c8a51618f63805389f5d76e8560a0a5230f8e5da66c4b1021962fccae4c923de07fe717ab7f8e07ce56f42e8",
+      "version": "v2"
+    },
+    "actions/checkout": {
+      "commit": "8e8c483db84b4bee98b60c0593521ed34d9990e8",
+      "license": "MIT",
+      "sha384": "8c1314b4960117342f6386e78ce9eba196ad1950e755e9a3527b9f7b211674f2a0b1ef327ae162bd197802d1dfd16d60",
+      "version": "v6.0.1"
+    },
+    "actions/deploy-pages": {
+      "commit": "d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e",
+      "license": "MIT",
+      "sha384": "96fe540533dac60b46936042bc43fc4b6f1273cc1dde312c2ff1b2f6d028db130bd3f0ef31a81fefbea593f18c29f16a",
+      "version": "v4.0.5"
+    },
+    "actions/download-artifact": {
+      "commit": "3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "license": "MIT",
+      "sha384": "abcc300564689df1722ce4598b9c03702414659de71609729993edcfa5d6008c905971220828f0253c2d205f0c4e17d4",
+      "version": "v8.0.1"
+    },
+    "actions/upload-artifact": {
+      "commit": "b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+      "license": "MIT",
+      "sha384": "c66b405dc45d03d1aa0c992f8452b831fa31afc7df30c2e1998bd48e75f98a1055c1b550f18e16d5a393f6b67e112c2a",
+      "version": "v6.0.0"
+    },
+    "actions/upload-pages-artifact": {
+      "commit": "56afc609e74202658d3ffba0e8f6dda462b719fa",
+      "license": "MIT",
+      "sha384": "aedf2d1b119d999819538fedd562c780db8ac51c4fce22c9e92937a72a9f194d76aec1536fa17e50290c5027953a586b",
+      "version": "v3"
+    },
+    "anchore/scan-action": {
+      "commit": "e1165082ffb1fe366ebaf02d8526e7c4989ea9d2",
+      "license": "MIT",
+      "sha384": "7114f38a5aba7854a2d0ccf6b68cbca3ff60d7913b2d7aba64bc34d0d20ccdb55fa0693fdb26e7891618a8fe24df3f4a",
+      "version": "v6.0.0"
+    },
+    "dagger/dagger-for-github": {
+      "commit": "496f1b3d8b0d823834c13e67cf8a8e08ca3b9602",
+      "license": "Apache-2.0",
+      "sha384": "1da740bf28163672ea702447344d7c3348450411766cbd8b271d7380143c12cd235a92870f649d68c0806a67d0cbb23b",
+      "version": "v8.4.0"
+    },
+    "fossas/fossa-action": {
+      "commit": "93a52ecf7c3ac7eb40f5de77fd69b1a19524de94",
+      "license": "MPL-2.0",
+      "sha384": "34016b9db53691c8a3b3fa1150917940935a59d04c8b1b21eccfe3288493c17fb429670f55f8be6582f47532ba658a2a",
+      "version": "v1.5.0"
+    },
+    "github/codeql-action/analyze": {
+      "commit": "63e4bdc93048c6d9800b99332842de18443db5b1",
+      "license": "MIT",
+      "sha384": "c0d2db7a18f51efa99d77f204dbb597708039f5280167c8b55b162563c4891fe7adc3eb06a8abd981845b900b06bf875",
+      "version": "v3.28.12"
+    },
+    "github/codeql-action/init": {
+      "commit": "63e4bdc93048c6d9800b99332842de18443db5b1",
+      "license": "MIT",
+      "sha384": "c0d2db7a18f51efa99d77f204dbb597708039f5280167c8b55b162563c4891fe7adc3eb06a8abd981845b900b06bf875",
+      "version": "v3.28.12"
+    },
+    "github/codeql-action/upload-sarif": {
+      "commit": "63e4bdc93048c6d9800b99332842de18443db5b1",
+      "license": "MIT",
+      "sha384": "c0d2db7a18f51efa99d77f204dbb597708039f5280167c8b55b162563c4891fe7adc3eb06a8abd981845b900b06bf875",
+      "version": "v3.28.12"
+    },
+    "gitleaks/gitleaks-action": {
+      "commit": "83373cf2f8c4db6e24b41c1a9b086bb9619e9cd3",
+      "license": "Gitleaks-Action End-User License Agreement",
+      "sha384": "70acd398ab13bd558ffd3c08f42f3523b73c735a700dd7a927f1d7ed2286fc21a6120ef2660d49391705642adb73689b",
+      "version": "v2.3.7"
+    },
+    "googleapis/release-please-action": {
+      "commit": "a02a34c4d625f9be7cb89156071d8567266a2445",
+      "license": "Apache-2.0",
+      "sha384": "0ae2b8e284b7dff64a072c712ea33429691f2a92349edcb243f84534bb4731f860c017e8261d0057c3717258b87d4da2",
+      "version": "v4.2.0"
+    },
+    "sigstore/cosign-installer": {
+      "commit": "3454372f43399081ed03b604cb2d021dabca52bb",
+      "license": "Apache-2.0",
+      "sha384": "47eecc26ac4a0bbb95a245d325cde02eef6b7db7f7d400ccf32cf6822c50bf39f6d46e21a609e90fe55017c52577ef8e",
+      "version": "v3.8.2"
+    },
+    "slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml": {
+      "commit": "f7dd8c54c2067bafc12ca7a55595d5ee9b75204a",
+      "license": "Apache-2.0",
+      "sha384": "4829f8fe4bea03b83595644939e3c4f55a963049818b0f1b9bf7b1a36cd6e263908eb359b2f4a134f6ad15ca605ea7f2",
+      "version": "v2.1.0"
+    },
+    "slsa-framework/slsa-verifier/actions/installer": {
+      "commit": "ea584f4502babc6f60d9bc799dbbb13c1caa9ee6",
+      "license": "Apache-2.0",
+      "sha384": "9657131c1199662c75c8323f97cc1957cd94a6c7ef9c045b737b7d1d0ea78df979aa9f5b644095f812c26c751421d307",
+      "version": "v2.7.1"
+    },
+    "softprops/action-gh-release": {
+      "commit": "c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda",
+      "license": "MIT",
+      "sha384": "fe8de70d5fdba482153bb05f883141f2dad6a15c1d173a20e6e3e0d2cdb2b15cd561c1a11cdce88f56397cd56bfca055",
+      "version": "v2.2.1"
+    }
+  },
+  "go_licenses": {
+    "github.com/vektah/gqlparser/v2": "MIT"
+  },
+  "vendored": {
+    "changes": "Upstream v1.43.0 with other dependency versions in go.mod and go.sum. No Go file is changed.",
+    "folder": "sdk/otel-go",
+    "license": "Apache-2.0",
+    "name": "github.com/dagger/otel-go",
+    "sha384": "1b86130cf61a4a52ef271aa484f2fcd148072b280300de0151a6edba5bc9ec77c22ba3b50c6b54159f20290be72987b3",
+    "version": "v1.43.0"
+  }
+}

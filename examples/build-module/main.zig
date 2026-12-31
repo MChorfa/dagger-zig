@@ -29,23 +29,22 @@ const BuildModule = struct {
         const dag = ctx.dag();
 
         // Start from a base image with Zig installed.
-        const base = try dag.container();
-        const ctr = try base.from("alpine:3.20");
+        const base = try dag.container(.{});
+        const ctr = try base.from("alpine:3.20", .{});
 
         // Install build dependencies.
         const with_deps = try ctr.withExec(&.{
             "apk", "add", "--no-cache", "zig", "git", "curl",
-        }, null, null, null, null, null, null, null, null, null, null);
+        }, .{});
 
         // Mount the source directory.
-        const with_src = try with_deps
-            .withMountedDirectory("/src", src)
-            .withWorkdir("/src", null);
+        const mounted = try with_deps.withMountedDirectory("/src", src, .{});
+        const with_src = try mounted.withWorkdir("/src", .{});
 
         // Run the build.
         const built = try with_src.withExec(&.{
             "zig", "build",
-        }, null, null, null, null, null, null, null, null, null, null);
+        }, .{});
 
         return built;
     }
@@ -60,16 +59,15 @@ const BuildModule = struct {
         _ = self;
         const dag = ctx.dag();
 
-        const ctr = try dag.container();
-        const base = try ctr.from("alpine:3.20");
+        const ctr = try dag.container(.{});
+        const base = try ctr.from("alpine:3.20", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
-        }, null, null, null, null, null, null, null, null, null, null);
-        const with_src = try with_deps
-            .withMountedDirectory("/src", src)
-            .withWorkdir("/src", null);
+        }, .{});
+        const mounted = try with_deps.withMountedDirectory("/src", src, .{});
+        const with_src = try mounted.withWorkdir("/src", .{});
 
-        const built = try with_src.withExec(&.{ "zig", "build" }, null, null, null, null, null, null, null, null, null, null);
+        const built = try with_src.withExec(&.{ "zig", "build" }, .{});
         return try built.stdout();
     }
 };

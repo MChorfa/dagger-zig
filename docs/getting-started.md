@@ -39,7 +39,7 @@ pub fn main() !void {
 
     const out = try client.dag()
         .container(.{})
-        .from("alpine:latest")
+        .from("alpine:latest", .{})
         .withExec(&.{"echo", "hello from zig"}, .{})
         .stdout();
     defer gpa.free(out);
