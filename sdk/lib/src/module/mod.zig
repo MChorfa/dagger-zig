@@ -39,3 +39,11 @@ pub const Kind = typedef.Kind;
 /// `serve(init, module_instance)` — to be filled in next turn by
 /// `src/module/server.zig`. Declared here so the public surface is stable.
 pub const serve = @import("server.zig").serve;
+
+// Tests in a file run only if a test refers to the file. The root's refAllDecls stops here.
+test {
+    _ = typedef;
+    _ = dispatch;
+    _ = serde;
+    _ = @import("server.zig");
+}

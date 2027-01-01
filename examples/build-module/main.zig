@@ -4,8 +4,8 @@
 //! Usage:
 //!   cd examples/build-module
 //!   dagger develop
-//!   dagger call build --src=../..
-//!   dagger call build --src=../.. | stdout
+//!   dagger call build --arg-0=../..
+//!   dagger call build --arg-0=../.. | stdout
 //!
 //! This exercises the full module path:
 //!   - Returns dagger.Container (OBJECT_KIND, Dagger-native handle)

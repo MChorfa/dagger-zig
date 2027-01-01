@@ -113,6 +113,15 @@ fn runIntrospection(
     const module_name = try resolveModuleName(M, ctx);
     const object_id = try buildModuleObjectID(M, ctx, table, module_name);
     var module = try qb.Selection.root.select(ctx.arena, "module");
+    // A signature only names a user type. The module has to define it.
+    for (try collectUserTypes(M, ctx.arena, table)) |def| {
+        const is_enum = def.kind == .enum_kind;
+        const type_id = try buildTypeDefID(ctx, def);
+        module = try module.select(ctx.arena, if (is_enum) "withEnum" else "withObject");
+        module = try module.arg(ctx.arena, if (is_enum) "enum" else "object", .{
+            .eager = try qb.serializeString(ctx.arena, type_id),
+        });
+    }
     module = try module.select(ctx.arena, "withObject");
     module = try module.arg(ctx.arena, "object", .{
         .eager = try qb.serializeString(ctx.arena, object_id),
@@ -123,6 +132,41 @@ fn runIntrospection(
     // Now hand the ID back to the engine via returnValue.
     const id_json = try std.fmt.allocPrint(ctx.arena, "\"{s}\"", .{id});
     try call.returnValue(id_json);
+}
+
+/// Every object and enum the module's functions use, each once, parts before the whole.
+fn collectUserTypes(
+    comptime M: type,
+    arena: std.mem.Allocator,
+    table: []const dispatch.Entry(M),
+) ![]const td_mod.TypeDef {
+    var found: std.ArrayList(td_mod.TypeDef) = .empty;
+    for (table) |entry| {
+        for (entry.def.args) |arg| try collectFrom(arena, arg.type_def, &found);
+        try collectFrom(arena, entry.def.return_type, &found);
+    }
+    return found.items;
+}
+
+fn collectFrom(arena: std.mem.Allocator, def: td_mod.TypeDef, found: *std.ArrayList(td_mod.TypeDef)) !void {
+    const name = switch (def.kind) {
+        .list => return collectFrom(arena, def.element.?.*, found),
+        .enum_kind => def.enum_def.?.name,
+        .object => blk: {
+            // Dagger's own types have no definition here.
+            const object = def.object_def orelse return;
+            for (object.fields) |field| try collectFrom(arena, field.type_def, found);
+            break :blk object.name;
+        },
+        else => return,
+    };
+    for (found.items) |seen| {
+        const seen_name = if (seen.enum_def) |e| e.name else seen.object_name.?;
+        if (std.mem.eql(u8, seen_name, name)) return;
+    }
+    var plain = def;
+    plain.optional = false;
+    try found.append(arena, plain);
 }
 
 fn buildModuleObjectID(
@@ -346,8 +390,12 @@ fn executeLeafString(ctx: *Context, selection: *const qb.Selection) ![]const u8 
     const query_str = try selection.build(ctx.arena);
     const body = try ctx.client.gql.query(query_str);
     defer ctx.client.allocator.free(body);
+    return leafString(ctx.arena, body);
+}
 
-    const parsed = try std.json.parseFromSlice(std.json.Value, ctx.arena, body, .{});
+/// The one string in a GraphQL response. It is valid for as long as the arena is.
+fn leafString(arena: std.mem.Allocator, body: []const u8) ![]const u8 {
+    const parsed = try std.json.parseFromSlice(std.json.Value, arena, body, .{});
     defer parsed.deinit();
 
     if (parsed.value.object.get("errors")) |errs_val| {
@@ -364,7 +412,9 @@ fn executeLeafString(ctx: *Context, selection: *const qb.Selection) ![]const u8 
     }
 
     const root = parsed.value.object.get("data") orelse return error.SchemaRegistrationFailed;
-    return walkToString(root) orelse error.SchemaRegistrationFailed;
+    const text = walkToString(root) orelse return error.SchemaRegistrationFailed;
+    // It points into the response or the parsed value, and both are freed before the caller uses it.
+    return arena.dupe(u8, text);
 }
 
 fn resolveModuleName(comptime M: type, ctx: *Context) ![]const u8 {
@@ -536,19 +586,55 @@ test "comptime: module with no eligible methods fails to compile" {
     try testing.expectEqualStrings("run", table[0].name);
 }
 
+test "collectUserTypes finds each type once, parts before the whole" {
+    const Level = enum { low, high };
+    const Part = struct { level: Level };
+    const Whole = struct { parts: []const Part, best: ?Part };
+    const M = struct {
+        pub fn all(_: *const @This(), _: *Context) ![]const Whole {
+            return &.{};
+        }
+        pub fn one(_: *const @This(), _: *Context) !?Whole {
+            return null;
+        }
+        pub fn plain(_: *const @This(), _: *Context, _: Level) ![]const u8 {
+            return "";
+        }
+    };
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+
+    const types = try collectUserTypes(M, arena.allocator(), comptime dispatch.build(M));
+    try testing.expectEqual(3, types.len);
+    try testing.expectEqualStrings("Level", types[0].enum_def.?.name);
+    try testing.expectEqualStrings("Part", types[1].object_name.?);
+    try testing.expectEqualStrings("Whole", types[2].object_name.?);
+    for (types) |def| try testing.expect(!def.optional);
+}
+
+test "leafString outlives the response it came from" {
+    var buffer: [8192]u8 = undefined;
+    var memory = std.heap.FixedBufferAllocator.init(&buffer);
+    const id = try leafString(memory.allocator(), "{\"data\":{\"typeDef\":{\"id\":\"EhEI898DEgsKB1R5\"}}}");
+
+    // Take all the memory that is free again, as the next query would.
+    @memset(buffer[memory.end_index..], 'x');
+    try testing.expectEqualStrings("EhEI898DEgsKB1R5", id);
+}
+
 test "newTypeDefSelection emits expected fragments" {
-    const a = testing.allocator;
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
     var scalar_sel = try newTypeDefSelection(a);
     scalar_sel = try withKindSelection(scalar_sel, a, .string);
     const scalar_query = try (try scalar_sel.select(a, "id")).build(a);
-    defer a.free(scalar_query);
     try testing.expectEqualStrings("query{typeDef{withKind(kind:STRING_KIND){id}}}", scalar_query);
 
     var optional_sel = try newTypeDefSelection(a);
     optional_sel = try withKindSelection(optional_sel, a, .boolean);
     optional_sel = try withOptionalSelection(optional_sel, a);
     const optional_query = try (try optional_sel.select(a, "id")).build(a);
-    defer a.free(optional_query);
     try testing.expectEqualStrings(
         "query{typeDef{withKind(kind:BOOLEAN_KIND){withOptional(optional:true){id}}}}",
         optional_query,
@@ -557,7 +643,6 @@ test "newTypeDefSelection emits expected fragments" {
     var object_sel = try newTypeDefSelection(a);
     object_sel = try withObjectSelection(object_sel, a, "Container");
     const object_query = try (try object_sel.select(a, "id")).build(a);
-    defer a.free(object_query);
     try testing.expectEqualStrings(
         "query{typeDef{withObject(name:\"Container\"){id}}}",
         object_query,
@@ -566,7 +651,6 @@ test "newTypeDefSelection emits expected fragments" {
     var list_sel = try newTypeDefSelection(a);
     list_sel = try withListSelection(list_sel, a, "typedef-id");
     const list_query = try (try list_sel.select(a, "id")).build(a);
-    defer a.free(list_query);
     try testing.expectEqualStrings(
         "query{typeDef{withListOf(elementType:\"typedef-id\"){id}}}",
         list_query,
@@ -574,13 +658,14 @@ test "newTypeDefSelection emits expected fragments" {
 }
 
 test "newFunctionSelection emits function + withArg chain" {
-    const a = testing.allocator;
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
     var function_sel = try newFunctionSelection(a, "build", "return-id");
     function_sel = try withFunctionArgSelection(function_sel, a, "target", "string-id");
     function_sel = try withFunctionArgSelection(function_sel, a, "parallelism", "integer-id");
 
     const function_query = try (try function_sel.select(a, "id")).build(a);
-    defer a.free(function_query);
     try testing.expectEqualStrings(
         "query{function(name:\"build\", returnType:\"return-id\"){withArg(name:\"target\", typeDef:\"string-id\"){withArg(name:\"parallelism\", typeDef:\"integer-id\"){id}}}}",
         function_query,

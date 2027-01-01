@@ -65,7 +65,8 @@ Supported categories include:
 - slices and arrays
 - optionals
 - Dagger handle types such as `Container`, `Directory`, `File`, `Secret`, and `CacheVolume`
-- user structs and enums
+- enums
+- user structs, as return values only: the engine has no input type for a struct argument, so take its fields as separate arguments
 - `anyerror!T` payloads
 
 If the type cannot be mapped, the build fails at comptime.

@@ -4,8 +4,8 @@
 //! Usage:
 //!   cd examples/test-module
 //!   dagger develop
-//!   dagger call test --src=../..
-//!   dagger call test --src=../.. export --path=./test-results
+//!   dagger call test --arg-0=../..
+//!   dagger call test --arg-0=../.. export --path=./test-results
 //!
 //! This exercises:
 //!   - Returns dagger.Directory (OBJECT_KIND, Dagger-native handle)

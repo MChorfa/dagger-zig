@@ -131,7 +131,7 @@ fn ofZigInContext(comptime T: type, comptime ctx: StructContext) TypeDef {
 
         // Special-case []const u8 as STRING — the most common case.
         // Other slices fall through to LIST.
-        .pointer => |ptr| pointerMapping(T, ptr),
+        .pointer => |ptr| pointerMapping(T, ptr, ctx),
 
         .array => |arr| blk: {
             const elem_def = comptime blk2: {
@@ -156,14 +156,18 @@ fn ofZigInContext(comptime T: type, comptime ctx: StructContext) TypeDef {
     };
 }
 
-fn pointerMapping(comptime T: type, comptime ptr: std.builtin.Type.Pointer) TypeDef {
+fn pointerMapping(
+    comptime T: type,
+    comptime ptr: std.builtin.Type.Pointer,
+    comptime ctx: StructContext,
+) TypeDef {
     // `[]const u8` → STRING
     if (ptr.size == .slice and ptr.child == u8 and meta_compat.ptrIsConst(ptr)) {
         return .{ .kind = .string };
     }
     // Other slices → LIST<element>
     if (ptr.size == .slice) {
-        const elem_def = comptime ofZig(ptr.child);
+        const elem_def = comptime ofZigInContext(ptr.child, ctx);
         return .{
             .kind = .list,
             .element = &elem_def,
@@ -419,6 +423,15 @@ test "user struct as return becomes object with field list" {
     try testing.expectEqualStrings("image", td.object_def.?.fields[0].name);
     try testing.expectEqualStrings("digest", td.object_def.?.fields[1].name);
     try testing.expectEqualStrings("size", td.object_def.?.fields[2].name);
+}
+
+test "a returned list of user structs is a list of objects" {
+    const Layer = struct { digest: []const u8 };
+    for ([_]TypeDef{ ofZigAsReturn([]const Layer), ofZigAsReturn([2]Layer), ofZigAsReturn(?[]const Layer) }) |td| {
+        try testing.expectEqual(@as(Kind, .list), td.kind);
+        try testing.expectEqual(@as(Kind, .object), td.element.?.kind);
+        try testing.expectEqualStrings("digest", td.element.?.object_def.?.fields[0].name);
+    }
 }
 
 test "user enum becomes enum_kind" {
