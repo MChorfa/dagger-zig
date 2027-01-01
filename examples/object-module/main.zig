@@ -41,7 +41,7 @@ const ObjectModule = struct {
 
         // Build the source in a container.
         const ctr = try dag.container(.{});
-        const base = try ctr.from("alpine:3.20", .{});
+        const base = try ctr.from("alpine:3.25", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
         }, .{});
@@ -75,7 +75,7 @@ const ObjectModule = struct {
         const dag = ctx.dag();
 
         const ctr = try dag.container(.{});
-        const base = try ctr.from("alpine:3.20", .{});
+        const base = try ctr.from("alpine:3.25", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
         }, .{});
@@ -88,7 +88,7 @@ const ObjectModule = struct {
         // Return a list with a single entry for demonstration.
         const result = try ctx.arena.alloc(BuildInfo, 1);
         result[0] = .{
-            .image = "alpine:3.20",
+            .image = "alpine:3.25",
             .digest = output,
             .size_bytes = @intCast(output.len),
         };

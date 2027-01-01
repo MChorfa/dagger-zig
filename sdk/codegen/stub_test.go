@@ -47,7 +47,7 @@ func TestUserModuleBuildZigZonDeclaresPathDependency(t *testing.T) {
 		`.fingerprint = 0x`,
 		`.dagger_sdk = .{`,
 		`.path = ".dagger-sdk-lib"`,
-		`.minimum_zig_version = "0.16.0"`,
+		`.minimum_zig_version = "0.17.0"`,
 	} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("user build.zig.zon missing %q\n%s", want, s)

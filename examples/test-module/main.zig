@@ -28,7 +28,7 @@ const TestModule = struct {
 
         // Run tests inside a container.
         const ctr = try dag.container(.{});
-        const base = try ctr.from("alpine:3.20", .{});
+        const base = try ctr.from("alpine:3.25", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
         }, .{});
@@ -64,7 +64,7 @@ const TestModule = struct {
         const dag = ctx.dag();
 
         const ctr = try dag.container(.{});
-        const base = try ctr.from("alpine:3.20", .{});
+        const base = try ctr.from("alpine:3.25", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
         }, .{});

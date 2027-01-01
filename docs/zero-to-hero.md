@@ -218,7 +218,7 @@ pub fn main(init: std.process.Init) !void {
     const apk_cache = try dag.cacheVolume("alpine-apk-cache-v1", .{});
 
     const base = try dag.container(.{});
-    const ctr = try base.from("alpine:3.20", .{});
+    const ctr = try base.from("alpine:3.25", .{});
 
     const cached_apk = try ctr.withMountedCache("/etc/apk/cache", apk_cache, .{});
 
@@ -447,7 +447,7 @@ pub const ShieldcnModule = struct {
         const zig_cache = try dag.cacheVolume("zig-pkg-cache", .{});
 
         var ctr = try ctx.container();
-        ctr = try ctr.from("alpine:3.20", .{});
+        ctr = try ctr.from("alpine:3.25", .{});
         ctr = try ctr.withExec(&.{ "apk", "add", "--no-cache", "zig", "git" }, .{});
         ctr = try ctr.withDirectory("/workspace", src, .{});
         ctr = try ctr.withMountedCache("/root/.cache/zig", zig_cache, .{});

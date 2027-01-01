@@ -2,6 +2,24 @@
 
 Guide for developers coming from Go or Python SDKs.
 
+## Upgrading from dagger-zig 0.5
+
+Modules are compiled with Zig 0.17.1. Before, it was 0.16.0. A client still builds with
+either version, because you bring your own Zig.
+
+Zig 0.17 removed some syntax that modules may use:
+
+| Zig 0.16 | Zig 0.17 |
+| --- | --- |
+| `"a" ** 3`, `[1]u8{0} ** n` | `@splat`, with the array type written out: `const zeros: [n]u8 = @splat(0);` |
+| `@typeInfo(T).@"struct".fields` | `.field_names` and `.field_types` |
+| `@typeInfo(T).@"struct".decls` | `.decl_names` |
+
+The [release notes](https://ziglang.org/download/0.17.0/release-notes.html) have the full list.
+
+The runtime builds the `module-runtime` step if `build.zig` has one. Without it, it builds
+everything in the file, and then all of that has to compile with Zig 0.17.1.
+
 ## Upgrading from dagger-zig 0.4
 
 The generated API changed in three ways in v0.5.0:

@@ -1,15 +1,9 @@
 const std = @import("std");
 const dagger = @import("dagger_sdk");
 
-// There is no official Zig image on Docker Hub; install the toolchain onto a
-// known base image (matches how the Dagger Zig SDK runtime bootstraps itself).
-// `uname -m` yields x86_64/aarch64, matching Zig's release archive naming.
-const zig_install =
-    \\set -e
-    \\ARCH=$(uname -m)
-    \\curl -fL "https://ziglang.org/download/0.16.0/zig-${ARCH}-linux-0.16.0.tar.xz" | tar -xJ -C /usr/local
-    \\ln -sf "/usr/local/zig-${ARCH}-linux-0.16.0/zig" /usr/local/bin/zig
-;
+// There is no official Zig image on Docker Hub, so install the toolchain on Alpine, as the
+// SDK runtime does.
+const install_zig = @embedFile("install-zig.sh");
 
 /// Pinned by digest. Writes CycloneDX 1.7, which v1.14.0 did not.
 const syft_image = "ghcr.io/anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03";
@@ -39,8 +33,7 @@ pub const Build = struct {
     fn zigBase(ctx: *dagger.Context) !dagger.Container {
         var base = try ctx.container();
         base = try base.from("alpine:3.20", .{});
-        base = try base.withExec(&.{ "apk", "add", "--no-cache", "curl", "tar", "xz" }, .{});
-        base = try base.withExec(&.{ "sh", "-c", zig_install }, .{});
+        base = try base.withExec(&.{ "sh", "-c", install_zig }, .{});
         const zig_cache = try ctx.dag().cacheVolume("zig-build-cache", .{});
         base = try base.withMountedCache("/root/.cache/zig", zig_cache, .{});
         return base;
