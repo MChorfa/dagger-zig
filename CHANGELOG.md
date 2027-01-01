@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0](https://github.com/MChorfa/dagger-zig/compare/v0.5.1...v0.6.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sdk:** modules are compiled with Zig 0.17.1. Code that uses syntax removed in 0.17, such as `a ** b`, no longer compiles. See docs/migration.md.
+
+### Features
+
+* **sdk:** compile modules with Zig 0.17.1 ([#63](https://github.com/MChorfa/dagger-zig/issues/63)) ([7eca898](https://github.com/MChorfa/dagger-zig/commit/7eca8988e7b589321dbc0f3bb951ea19e281ca1b))
+
+
+### Bug Fixes
+
+* **sdk:** let functions return their own structs and enums ([#65](https://github.com/MChorfa/dagger-zig/issues/65)) ([2f0e8b7](https://github.com/MChorfa/dagger-zig/commit/2f0e8b7ab53710ff60d7681b27551b656aa6c1fc))
+
 ## [0.5.1](https://github.com/MChorfa/dagger-zig/compare/v0.5.0...v0.5.1) (2026-12-31)
 
 
