@@ -168,13 +168,10 @@ fn serializeJsonValue(comptime T: type, value: T, w: *std.Io.Writer) !void {
         .pointer => |ptr| if (ptr.size == .slice and ptr.child == u8 and meta_compat.ptrIsConst(ptr)) {
             try std.json.Stringify.value(value, .{}, w);
         } else if (ptr.size == .slice) {
-            try w.writeAll("[");
-            for (value, 0..) |item, i| {
-                if (i > 0) try w.writeAll(",");
-                try serializeJsonValue(ptr.child, item, w);
-            }
-            try w.writeAll("]");
+            try serializeList(ptr.child, value, w);
         } else @compileError("dagger-zig: unsupported pointer shape in return"),
+        // Also for [N]u8, which is registered as a list of integers and not as a string.
+        .array => |arr| try serializeList(arr.child, &value, w),
         .@"struct" => try serializeStruct(T, value, w),
         .@"enum" => {
             try w.writeAll("\"");
@@ -184,6 +181,15 @@ fn serializeJsonValue(comptime T: type, value: T, w: *std.Io.Writer) !void {
         .error_union => @compileError("dagger-zig: error_union reached serializer; unwrap before calling"),
         else => @compileError("dagger-zig: unsupported return type " ++ @typeName(T)),
     }
+}
+
+fn serializeList(comptime Item: type, items: []const Item, w: *std.Io.Writer) !void {
+    try w.writeAll("[");
+    for (items, 0..) |item, i| {
+        if (i > 0) try w.writeAll(",");
+        try serializeJsonValue(Item, item, w);
+    }
+    try w.writeAll("]");
 }
 
 fn serializeStruct(comptime T: type, value: T, w: *std.Io.Writer) !void {
@@ -308,4 +314,13 @@ test "deserialize enum from string" {
         error.UnknownEnumValue,
         deserializeEnum(Stage, .{ .string = "bogus" }),
     );
+}
+
+test "serialize returned arrays like slices" {
+    const Layer = struct { digest: []const u8 };
+    var buffer: [256]u8 = undefined;
+    var w = std.Io.Writer.fixed(&buffer);
+    try serializeReturn([2]Layer, .{ .{ .digest = "a" }, .{ .digest = "b" } }, &w);
+    try serializeReturn([2]u8, .{ 1, 2 }, &w);
+    try std.testing.expectEqualStrings("[{\"digest\":\"a\"},{\"digest\":\"b\"}][1,2]", w.buffered());
 }

@@ -4,10 +4,10 @@
 //! Usage:
 //!   cd examples/object-module
 //!   dagger develop
-//!   dagger call inspect --src=../..
-//!   dagger call inspect --src=../.. image
-//!   dagger call inspect --src=../.. digest
-//!   dagger call inspect --src=../.. sizeBytes
+//!   dagger call inspect --arg-0=../..
+//!   dagger call inspect --arg-0=../.. image
+//!   dagger call inspect --arg-0=../.. digest
+//!   dagger call inspect --arg-0=../.. size-bytes
 //!
 //! This exercises P0-2: user structs returned as OBJECT_KIND. The engine
 //! registers the BuildInfo struct as a GraphQL object type, and the caller
@@ -28,9 +28,9 @@ const ObjectModule = struct {
     /// Inspect a source directory and return build metadata as a custom
     /// object. The caller can then query individual fields:
     ///
-    ///   dagger call inspect --src=../.. image
-    ///   dagger call inspect --src=../.. digest
-    ///   dagger call inspect --src=../.. sizeBytes
+    ///   dagger call inspect --arg-0=../.. image
+    ///   dagger call inspect --arg-0=../.. digest
+    ///   dagger call inspect --arg-0=../.. size-bytes
     pub fn inspect(
         self: *const ObjectModule,
         ctx: *dagger.module.Context,
