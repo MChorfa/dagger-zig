@@ -46,15 +46,6 @@ import (
 	runtimeutil "dagger/dagger-zig-sdk/runtimeutil"
 )
 
-// The Zig toolchain version. Pinned — bumping it is a coordinated release
-// because every module built by this SDK inherits the Zig version.
-//
-// We install from the official ziglang.org tarball rather than a Docker
-// image because no multi-arch (amd64 + arm64) Zig 0.16 image exists on
-// Docker Hub as of 2026-07. The tarball approach works on both x86_64
-// and aarch64 Linux runners.
-const zigVersion = "0.16.0"
-
 // Paths inside the runtime container.
 const (
 	userSrcPath   = "/user-module"    // user's module source (workdir)
@@ -92,18 +83,7 @@ func (m *DaggerZigSdk) ModuleRuntime(
 	ctr := dag.Container().
 		From("alpine:3.20").
 		WithExec([]string{"apk", "add", "--no-cache", "curl", "tar", "xz"}).
-		WithExec([]string{"sh", "-c", `
-			ARCH=$(uname -m)
-			if [ "$ARCH" = "x86_64" ]; then
-				ZIG_ARCH="x86_64"
-			elif [ "$ARCH" = "aarch64" ]; then
-				ZIG_ARCH="aarch64"
-			else
-				echo "Unsupported architecture: $ARCH" && exit 1
-			fi
-			curl -L https://ziglang.org/download/` + zigVersion + `/zig-${ZIG_ARCH}-linux-` + zigVersion + `.tar.xz | tar -xJ -C /usr/local
-			ln -s /usr/local/zig-${ZIG_ARCH}-linux-` + zigVersion + `/zig /usr/local/bin/zig
-		`}).
+		WithExec([]string{"sh", "-c", runtimeutil.InstallZigScript()}).
 		WithMountedCache("/root/.cache/zig", dag.CacheVolume("dagger-zig-build-v2")).
 		WithDirectory(userSrcPath, userDir).
 		WithMountedDirectory(sdkLibPath, sdkLibDir).

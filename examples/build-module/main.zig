@@ -30,7 +30,7 @@ const BuildModule = struct {
 
         // Start from a base image with Zig installed.
         const base = try dag.container(.{});
-        const ctr = try base.from("alpine:3.20", .{});
+        const ctr = try base.from("alpine:3.25", .{});
 
         // Install build dependencies.
         const with_deps = try ctr.withExec(&.{
@@ -60,7 +60,7 @@ const BuildModule = struct {
         const dag = ctx.dag();
 
         const ctr = try dag.container(.{});
-        const base = try ctr.from("alpine:3.20", .{});
+        const base = try ctr.from("alpine:3.25", .{});
         const with_deps = try base.withExec(&.{
             "apk", "add", "--no-cache", "zig",
         }, .{});

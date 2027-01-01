@@ -218,7 +218,7 @@ func UserModuleBuildZigZon() string {
     .fingerprint = 0xfc7412522de88121,
     .name = .dagger_user_module,
     .version = "0.1.0",
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.0",
     .dependencies = .{
         .dagger_sdk = .{
             .path = ".dagger-sdk-lib",

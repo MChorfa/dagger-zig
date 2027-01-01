@@ -34,6 +34,9 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
         .imports = &.{.{ .name = "dagger_sdk", .module = dagger_sdk }},
     });
+    for ([_]*std.Build.Module{ build_mod, test_mod }) |mod| {
+        mod.addAnonymousImport("install-zig.sh", .{ .root_source_file = b.path("../install-zig.sh") });
+    }
     const compliance_mod = b.createModule(.{
         .root_source_file = b.path("../compliance/main.zig"),
         .target = target,

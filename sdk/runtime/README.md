@@ -8,7 +8,8 @@ actually spawns for every `dagger call` against a Zig-authored module.
 
 The runtime container MUST:
 
-1. Contain a Zig toolchain (pinned `docker.io/ziglang/zig:0.16.0`).
+1. Contain a Zig toolchain. `runtimeutil/zig.go` pins the version, now 0.17.1,
+   and the checksum of the official archive.
 2. Have the user's module source (with generated `build.zig` +
    `build.zig.zon` from `Codegen`) mounted at `/user-module`.
 3. Have the dagger-zig SDK library mounted at `/sdk-lib`, so the build
